@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 import pg from "pg";
-import { randomUUID } from "node:crypto";
+import { jwtVerify } from "jose";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { createApp } from "../apps/api/src/app.ts";
@@ -11,11 +12,13 @@ if (!url || new URL(url).pathname !== "/tickets_test") {
 }
 const pool = new pg.Pool({ connectionString: url });
 const email = randomUUID() + "@example.test";
+const jwtSecret = randomBytes(32);
+const loginEmail = randomUUID() + "@example.test";
 const password = "a long test passphrase";
 let server: Server;
 let endpoint: string;
 beforeAll(async () => {
-  server = createApp(pool).listen(0, "127.0.0.1");
+  server = createApp(pool, jwtSecret).listen(0, "127.0.0.1");
   await new Promise<void>((resolve, reject) => {
     server.once("listening", resolve);
     server.once("error", reject);
@@ -25,7 +28,7 @@ beforeAll(async () => {
 afterAll(async () => {
   try {
     if (server) await new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve()));
-    await pool.query("DELETE FROM users WHERE email = $1", [email]);
+    await pool.query("DELETE FROM users WHERE email = ANY($1::text[])", [[email, loginEmail]]);
   } finally {
     await pool.end();
   }
@@ -55,4 +58,30 @@ test.each([
   { email, password, role: "admin" },
 ])("rejects invalid input or supplied role", async body => {
   expect((await register(body)).status).toBe(400);
+});
+
+test("a registered customer receives a one-hour signed token; failed logins share one response", async () => {
+  const signup = await register({ email: loginEmail, password });
+  expect(signup.status).toBe(201);
+  const { user } = await signup.json();
+  const login = (email: string, password: string) => fetch(endpoint.replace(/register$/, "login"), {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }),
+  });
+  const success = await login(loginEmail.toUpperCase(), password);
+  expect(success.status).toBe(200);
+  expect(success.headers.get("cache-control")).toBe("no-store");
+  const body = await success.json();
+  const { payload } = await jwtVerify(body.accessToken, jwtSecret, {
+    algorithms: ["HS256"], issuer: "ticket-api", audience: "ticket-web",
+  });
+  expect(payload.sub).toBe(user.id);
+  expect(payload.role).toBe("customer");
+  expect(payload.exp! - payload.iat!).toBe(3600);
+  for (const address of [loginEmail, randomUUID() + "@example.test"]) {
+    const failure = await login(address, "an incorrect passphrase");
+    expect(failure.status).toBe(401);
+    expect(await failure.json()).toEqual({
+      error: { code: "INVALID_CREDENTIALS", message: "Invalid email or password.", requestId: expect.any(String) },
+    });
+  }
 });
