@@ -9,6 +9,6 @@
     "test:db": "vitest run --no-file-parallelism integration.test.ts",
     "migrate": "node-pg-migrate up --migrations-dir db/migrations"
   },
-  "dependencies": { "express": "^5.1.0", "express-rate-limit": "^8.0.0", "pg": "^8.13.0", "zod": "^4.0.0" },
+  "dependencies": { "jose": "^6.0.0", "express": "^5.1.0", "express-rate-limit": "^8.0.0", "pg": "^8.13.0", "zod": "^4.0.0" },
   "devDependencies": { "node-pg-migrate": "^8.0.0", "vitest": "^3.2.4" }
 }
