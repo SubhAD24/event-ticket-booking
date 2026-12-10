@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { tokenAudience, tokenIssuer } from "./authorize.ts";
 import { SignJWT } from "jose";
 import { registrationBody } from "./register.ts";
 import { z } from "zod";
@@ -20,6 +21,6 @@ export async function authenticate(pool: Pool, input: z.infer<typeof loginBody>,
   if (!user || !matches) return null;
   return new SignJWT({ role: user.role })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
-    .setSubject(user.id).setIssuer("ticket-api").setAudience("ticket-web")
+    .setSubject(user.id).setIssuer(tokenIssuer).setAudience(tokenAudience)
     .setIssuedAt().setExpirationTime("1h").sign(secret);
 }

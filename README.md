@@ -48,3 +48,11 @@ for /f %K in ('node -e "console.log(require('node:crypto').randomBytes(32).toStr
 ```
 
 AI assistance for this increment included drafting the login tests, password verification, token issuance and setup instructions. Record the final results of the PostgreSQL test run and your own review in My AI Usage.
+
+## Admin event creation
+
+POST /api/events accepts an admin bearer token. Use eventCode, name, venue, category, startsAt (ISO with timezone), ticketPriceMinor (integer paise) and seatsAvailable. For example, 25000 means ₹250. The API validates the token and checks the current database role. A new event returns 201, an existing code returns 409, and a past start or invalid inventory returns 400. The database owns code uniqueness. Public signup always creates customers.
+
+For manual local testing, register your own demo account, then promote that exact account in the local database with a parameterised update or a psql session. Sign in again. The integration suite provisions its own admin and customer fixtures and exercises both through the login endpoint. This increment adds no dependencies or migrations.
+
+AI assistance covered the access-control middleware, event schema, SQL and test design. Record your own review and observed integration results in My AI Usage.
