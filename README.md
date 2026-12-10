@@ -18,7 +18,7 @@ Commit package-lock.json after a successful install. Subsequent clean clones sho
 
 ## What exists
 
-The booking use case and PostgreSQL migration are included. The starter's last-seat integration test passed on the developer's Windows machine. The local Express API now supports customer registration. Run `npm start` with DATABASE_URL set. POST JSON with email and password to /api/auth/register. On success the response contains only user.id, email and role. Passwords must contain 12–128 characters. The database enforces unique normalised emails. The three dependency-free unit tests pass; the new registration integration suite requires verification against the migrated PostgreSQL database. Login and the frontend remain upcoming milestones.
+The booking use case and PostgreSQL migration are included. The starter's last-seat integration test passed on the developer's Windows machine. The local Express API now supports customer registration. Run `npm start` with DATABASE_URL set. POST JSON with email and password to /api/auth/register. On success the response contains only user.id, email and role. Passwords must contain 12–128 characters. The database enforces unique normalised emails. The three dependency-free unit tests pass; the new registration integration suite requires verification against the migrated PostgreSQL database. The frontend remains an upcoming milestone.
 
 ## My AI Usage
 
@@ -36,3 +36,15 @@ ChatGPT helped design the architecture, prepare the test cases and draft this st
 8. **End-to-end proof.** Run one Playwright journey from booking through cancellation. Verify admin and customer flows manually. Record screenshots and actual unit, integration and browser results. Document commands, environment and any remaining limitations.
 9. **Prepare submission.** Finish README setup, architecture decisions, screenshots, My AI Usage and test report. Preserve unedited exports of every assessment AI session, including this one and Stitch (permitted redactions only). Add the required AI co-author trailer to each assisted commit. Check that secrets and dependencies are excluded.
 10. **Clean clone and submit.** Follow README on a clean clone with an empty database. Verify migrations, seed, frontend, backend and tests. Share the public GitHub URL or create and verify the final Git bundle per the invitation. Check the actual destination and timezone; the slide lists 13 December at 10 PM. Deployment and Three.js are optional after verification.
+
+## Customer login
+
+POST /api/auth/login accepts email and password. A successful response includes accessToken, tokenType (Bearer) and expiresIn (3600 seconds). A wrong password and an unknown account share the same 401 error. The login integration case verifies the signature, subject, role, issuer, audience and expiry using a per-run test key.
+
+Starting the server also requires JWT_SECRET, a random 32-byte secret encoded as hex. For a local interactive Windows Command Prompt, generate a key for this session with the command below. Keep the same secret across restarts that should accept the same tokens. The tests inject a key independently.
+
+```cmd
+for /f %K in ('node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"') do @set "JWT_SECRET=%K"
+```
+
+AI assistance for this increment included drafting the login tests, password verification, token issuance and setup instructions. Record the final results of the PostgreSQL test run and your own review in My AI Usage.

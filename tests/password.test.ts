@@ -15,3 +15,10 @@ test("hashes use fresh salts and can be verified against the original password",
   });
   assert.deepEqual(digest, Buffer.from(parts[5], "base64"));
 });
+
+test("only the original password verifies against a saved registration hash", async () => {
+  const { verifyPassword } = await import("../apps/api/src/identity/password.ts");
+  const hash = await hashPassword("the original passphrase");
+  assert.equal(await verifyPassword("the original passphrase", hash), true);
+  assert.equal(await verifyPassword("a different passphrase", hash), false);
+});
