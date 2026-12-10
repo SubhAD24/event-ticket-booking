@@ -5,7 +5,7 @@ import type { Pool } from "pg";
 export const tokenIssuer = "ticket-api";
 export const tokenAudience = "ticket-web";
 
-export function requireAdmin(pool: Pool, secret: Uint8Array): RequestHandler {
+export function requireUser(pool: Pool, secret: Uint8Array, requiredRole?: "admin"): RequestHandler {
   return async (req, res, next) => {
     const requestId = res.locals.requestId;
     const token = /^Bearer ([^\s]+)$/i.exec(req.get("authorization") ?? "")?.[1];
@@ -29,10 +29,11 @@ export function requireAdmin(pool: Pool, secret: Uint8Array): RequestHandler {
     }
     const { rows } = await pool.query("SELECT role FROM users WHERE id=$1", [userId]);
     if (!rows.length) { unauthorized(); return; }
-    if (rows[0].role !== "admin") {
+    if (requiredRole && rows[0].role !== requiredRole) {
       res.status(403).json({ error: { code: "ADMIN_REQUIRED", message: "An admin account is required.", requestId } });
       return;
     }
+    res.locals.userId = userId;
     next();
   };
 }
