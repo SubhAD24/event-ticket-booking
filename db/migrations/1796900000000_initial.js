@@ -1,4 +1,4 @@
-exports.up = (pgm) => pgm.sql(`
+export const up = (pgm) => pgm.sql(`
   CREATE TABLE users (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     email text UNIQUE NOT NULL,
@@ -23,4 +23,4 @@ exports.up = (pgm) => pgm.sql(`
     CHECK ((status = 'cancelled') = (cancelled_at IS NOT NULL))
   );
 `);
-exports.down = (pgm) => pgm.sql("DROP TABLE bookings, events, users");
+export const down = (pgm) => pgm.sql("DROP TABLE bookings, events, users");

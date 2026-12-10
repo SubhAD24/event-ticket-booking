@@ -1,0 +1,38 @@
+# Event Ticket Booking System • starter checkpoint
+
+## Run on Windows 11
+
+Use Node.js 24, Git, and Docker Desktop running Linux containers. Clone the starter bundle using the command supplied with it. Then run these commands in PowerShell from the repository root.
+
+```powershell
+npm test
+npm install
+docker compose up -d --wait db
+$env:DATABASE_URL = "postgresql://tickets:tickets_local@127.0.0.1:55432/tickets_test"
+$env:TEST_DATABASE_URL = $env:DATABASE_URL
+npm run migrate
+npm run test:db
+```
+
+Commit package-lock.json after a successful install. Subsequent clean clones should use npm ci. The Compose credentials are local test fixtures. Keep deployed secrets out of Git.
+
+## What exists
+
+Two fast tests exercise quantity validation and single-seat arithmetic. A separate Vitest test opens concurrent booking attempts against PostgreSQL and checks the durable outcomes. It creates uniquely identified fixtures and removes only its own rows. The use case locks the event, evaluates the start cutoff after locking, updates inventory and inserts the booking in one transaction. The schema, transaction and integration suite still need a run against the database. The starter has no HTTP server or frontend yet.
+
+## My AI Usage
+
+ChatGPT helped design the architecture, prepare the test cases and draft this starter. The two unit tests were observed failing before the rule was implemented and passing afterwards. The PostgreSQL path has not yet been executed in the starter environment. During development, extend this section with your own review, changes, observed results and reflections. Include original assessment-related conversation exports or approved share links under prompts/ before submission.
+
+## Start-to-finish checklist
+
+1. **Restore and verify.** Clone the bundle, inspect git log, run the commands above and record the actual results. Resolve any migration or integration failure before adding features. Keep this history when creating a new empty GitHub remote.
+2. **Establish tooling.** Pin dependencies via the lockfile. Add TypeScript type-checking and Node/pg types, environment validation, Express and central errors. Add CI with isolated PostgreSQL, migration and test steps. Keep the unit suite independent of the database.
+3. **Identity.** Write failing tests for registration, duplicate email, login, invalid token and admin-only access. Implement normalised emails, Argon2id, JWT and the local admin seed. Test 401 and 403 at HTTP level.
+4. **Catalogue.** Implement admin create, edit, archive and add-seats. Test globally unique codes including archived codes. Build the shared upcoming-events query for list and all five filters. Test pagination, server flags, time boundaries and permissions.
+5. **Booking.** Wire the starter use case to the authenticated book endpoint. Cover invalid quantities, overselling, past events, rollback and price snapshots. Add the deterministic lock-wait-across-start test and the 50-request case. Run integration tests on real PostgreSQL.
+6. **History and cancellation.** Implement My Bookings and owner-only cancellation. Lock event then booking. Verify one restoration on double cancellation, 404 for another user's booking, and 409 for deletion of an upcoming event with confirmed purchases. Document archive policy.
+7. **React UI.** Implement auth, discovery and filters, quantity selection and total, My Bookings with cancellation, and admin management. Connect each flow to the real API. Show pending, empty, sold-out, started, conflict and error states. Check mobile, keyboard and reduced motion. Credit visual assets.
+8. **End-to-end proof.** Run one Playwright journey from booking through cancellation. Verify admin and customer flows manually. Record screenshots and actual unit, integration and browser results. Document commands, environment and any remaining limitations.
+9. **Prepare submission.** Finish README setup, architecture decisions, screenshots, My AI Usage and test report. Preserve unedited exports of every assessment AI session, including this one and Stitch (permitted redactions only). Add the required AI co-author trailer to each assisted commit. Check that secrets and dependencies are excluded.
+10. **Clean clone and submit.** Follow README on a clean clone with an empty database. Verify migrations, seed, frontend, backend and tests. Share the public GitHub URL or create and verify the final Git bundle per the invitation. Check the actual destination and timezone; the slide lists 13 December at 10 PM. Deployment and Three.js are optional after verification.
