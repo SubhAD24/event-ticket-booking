@@ -16,6 +16,9 @@ const body = {
   eventCode: code, name: "College Fest", venue: "Main Hall", category: "concert",
   startsAt: new Date(Date.now() + 86400000).toISOString(), ticketPriceMinor: 25000, seatsAvailable: 20,
 };
+const catalogueCodes = ["MUSIC", "TALK", "PAST", "HIDDEN"].map(suffix => code + "-" + suffix);
+const start = new Date(Date.now() + 2 * 86400000).toISOString();
+const later = new Date(Date.now() + 3 * 86400000).toISOString();
 const password = "a local test passphrase";
 const emails = ["admin", "customer"].map(role => role + run + "@example.test");
 let server: Server;
@@ -42,11 +45,18 @@ beforeAll(async () => {
     tokens.push((await login.json()).accessToken);
   }
   [admin, customer] = tokens;
+  for (const [i, eventCode] of catalogueCodes.entries()) {
+    const isTalk = i === 1;
+    await pool.query(`INSERT INTO events(event_code,name,venue,category,starts_at,ticket_price_minor,seats_available,archived_at)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [eventCode, run + (isTalk ? " Guest Talk" : " Jazz"),
+      run + (isTalk ? " Studio" : " Hall"), isTalk ? "conference" : "concert",
+      i === 2 ? "2000-01-01T00:00:00Z" : isTalk ? later : start, isTalk ? 300 : 100, isTalk ? 0 : 2, i === 3 ? start : null]);
+  }
 });
 afterAll(async () => {
   try {
     if (server) await new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve()));
-    await pool.query("DELETE FROM events WHERE event_code = ANY($1::text[])", [[code, code + "-DUP"]]);
+    await pool.query("DELETE FROM events WHERE event_code = ANY($1::text[])", [[code, code + "-DUP", ...catalogueCodes]]);
     await pool.query("DELETE FROM users WHERE email = ANY($1::text[])", [emails]);
   } finally { await pool.end(); }
 });
@@ -76,4 +86,45 @@ test("invalid inventory and past start times are rejected", async () => {
   for (const fields of [{ seatsAvailable: -1 }, { startsAt: "2000-01-01T00:00:00.000Z" }]) {
     expect((await post("/api/events", { ...body, ...fields }, admin)).status).toBe(400);
   }
+});
+
+function getCatalogue(path: string, filters: Record<string, string>, token?: string) {
+  return fetch(base + path + "?" + new URLSearchParams(filters), {
+    headers: token ? { authorization: "Bearer " + token } : {},
+  });
+}
+test("both catalogue routes require login and show only upcoming unarchived fixtures", async () => {
+  for (const path of ["/api/events", "/api/events/search"]) {
+    expect((await getCatalogue(path, {})).status).toBe(401);
+    const res = await getCatalogue(path, { venue: run }, customer);
+    expect(res.status).toBe(200);
+    const page = await res.json();
+    expect(page).toMatchObject({ total: 2, page: 1, pageSize: 20 });
+    expect(page.items.map((e: { eventCode: string }) => e.eventCode)).toEqual(catalogueCodes.slice(0, 2));
+    expect(page.items[1]).toMatchObject({ soldOut: true, bookable: false });
+  }
+});
+test("all five filters narrow results independently and together", async () => {
+  const cases: Record<string, string>[] = [
+    { name: run + " JAZZ" }, { venue: run + " HALL" }, { name: run, category: "Concert" },
+    { name: run, dateFrom: start, dateTo: later }, { name: run, minPrice: "100", maxPrice: "100" },
+    { name: "jazz", venue: run, category: "concert", dateFrom: start, dateTo: later, maxPrice: "100" },
+  ];
+  for (const filters of cases) {
+    const page = await (await getCatalogue("/api/events/search", filters, customer)).json();
+    expect(page.total).toBe(1);
+    expect(page.items[0].eventCode).toBe(catalogueCodes[0]);
+  }
+});
+test("later and empty pages retain total count", async () => {
+  for (const number of [2, 3]) {
+    const page = await (await getCatalogue("/api/events", { name: run, page: String(number), pageSize: "1" }, customer)).json();
+    expect(page).toMatchObject({ total: 2, page: number, pageSize: 1 });
+    expect(page.items.map((e: { eventCode: string }) => e.eventCode)).toEqual(number === 2 ? [catalogueCodes[1]] : []);
+  }
+});
+test("rejects malformed filters and reversed ranges", async () => {
+  const cases: Record<string, string>[] = [{ page: "0" }, { pageSize: "101" }, { dateFrom: "today" },
+    { dateFrom: later, dateTo: start }, { minPrice: "200", maxPrice: "100" }, { minPrice: "-1" }];
+  for (const filters of cases) expect((await getCatalogue("/api/events/search", filters, customer)).status).toBe(400);
 });
