@@ -2,11 +2,11 @@
 
 ## Run on Windows 11
 
-Use Node.js 24, Git, and Docker Desktop running Linux containers. Clone the starter bundle using the command supplied with it. Then run these commands in PowerShell from the repository root.
+Use Node.js 24.7 or later in the Node 24 series, Git, and Docker Desktop running Linux containers. Clone the starter bundle using the command supplied with it. Then run these commands in PowerShell from the repository root.
 
 ```powershell
-npm test
 npm install
+npm test
 docker compose up -d --wait db
 $env:DATABASE_URL = "postgresql://tickets:tickets_local@127.0.0.1:55432/tickets_test"
 $env:TEST_DATABASE_URL = $env:DATABASE_URL
@@ -18,7 +18,7 @@ Commit package-lock.json after a successful install. Subsequent clean clones sho
 
 ## What exists
 
-Two fast tests exercise quantity validation and single-seat arithmetic. A separate Vitest test opens concurrent booking attempts against PostgreSQL and checks the durable outcomes. It creates uniquely identified fixtures and removes only its own rows. The use case locks the event, evaluates the start cutoff after locking, updates inventory and inserts the booking in one transaction. The schema, transaction and integration suite still need a run against the database. The starter has no HTTP server or frontend yet.
+The booking use case and PostgreSQL migration are included. The starter's last-seat integration test passed on the developer's Windows machine. The local Express API now supports customer registration. Run `npm start` with DATABASE_URL set. POST JSON with email and password to /api/auth/register. On success the response contains only user.id, email and role. Passwords must contain 12–128 characters. The database enforces unique normalised emails. The three dependency-free unit tests pass; the new registration integration suite requires verification against the migrated PostgreSQL database. Login and the frontend remain upcoming milestones.
 
 ## My AI Usage
 
