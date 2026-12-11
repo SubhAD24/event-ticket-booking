@@ -108,3 +108,9 @@ npm --prefix apps/web run dev
 ```
 
 Open http://127.0.0.1:5173. Create an account, filter events, select a quantity, book and cancel under My Bookings. Reloading the page clears the in-memory token and requires a fresh login. No real payment is collected. Demo fixtures use unique DEMO- codes; running the seed again preserves seat counts. The artwork is original CSS. This is the customer UI; admin screens and production hosting are separate milestones. Commit the frontend package-lock.json after installation and preserve this AI session for the assessment.
+
+## Admin console
+
+To enable a local demo admin, register a separate account, set DATABASE_URL to your local test/demo database, and run `node db/promote-demo-admin.ts your-demo-email@example.com` from the repository root. Sign out and sign back in. Choose **Manage events** to create or edit upcoming events, add inventory and archive events. Keep your original customer account for permission tests.
+
+PUT /api/events/:id accepts editable event fields. Inventory is adjusted separately through POST /api/events/:id/add-seats. Archiving uses DELETE /api/events/:id and preserves booking history and the event code. Archiving future events or changing the start time with confirmed tickets returns 409. Price changes apply to future purchases. Customer accounts cannot perform these mutations.

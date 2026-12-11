@@ -1,6 +1,6 @@
-export async function request(path, { token, body, signal } = {}) {
+export async function request(path, { token, body, signal, method } = {}) {
   const response = await fetch("/api" + path, {
-    method: body === undefined ? "GET" : "POST", signal,
+    method: method ?? (body === undefined ? "GET" : "POST"), signal,
     headers: { ...(token && { Authorization: "Bearer " + token }), ...(body !== undefined && { "Content-Type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
