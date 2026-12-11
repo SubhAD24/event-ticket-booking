@@ -174,3 +174,52 @@ test("past events and missing events cannot be booked", async () => {
   });
   expect((await post("/api/events/" + randomUUID() + "/book", { tickets: 1 }, customer)).status).toBe(404);
 });
+
+async function purchaseTwo(eventId: string) {
+  const response = await post("/api/events/" + eventId + "/book", { tickets: 2 }, customer);
+  expect(response.status).toBe(201);
+  return (await response.json()).booking.id as string;
+}
+function history(token: string) {
+  return fetch(base + "/api/bookings/me", { headers: { authorization: "Bearer " + token } });
+}
+test("history is private and preserves the purchase price", async () => {
+  expect((await fetch(base + "/api/bookings/me")).status).toBe(401);
+  await withBookingEvent(1, async id => {
+    const bookingId = await purchaseTwo(id);
+    await pool.query("UPDATE events SET ticket_price_minor=70000 WHERE id=$1", [id]);
+    const mine = await history(customer);
+    expect(mine.status).toBe(200);
+    expect((await mine.json()).items).toEqual([expect.objectContaining({
+      id: bookingId, eventId: id, tickets: 2, unitPriceMinor: 25000, totalPriceMinor: "50000", cancellable: true,
+    })]);
+    expect((await (await history(admin)).json()).items).toEqual([]);
+    const path = "/api/bookings/" + bookingId + "/cancel";
+    expect((await post(path, {})).status).toBe(401);
+    expect((await post(path, {}, admin)).status).toBe(404);
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1", [id])).rows[0].seats_available).toBe(1);
+  });
+});
+test("concurrent cancellations restore the purchased seats once and retain history", async () => {
+  await withBookingEvent(1, async id => {
+    const bookingId = await purchaseTwo(id);
+    const cancel = () => post("/api/bookings/" + bookingId + "/cancel", {}, customer);
+    const replies = await Promise.all([cancel(), cancel()]);
+    expect(replies.map(r => r.status).sort()).toEqual([200, 409]);
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1", [id])).rows[0].seats_available).toBe(3);
+    expect((await (await history(customer)).json()).items[0]).toMatchObject({
+      id: bookingId, status: "cancelled", cancellable: false, cancelledAt: expect.any(String),
+    });
+  });
+});
+test("started events close cancellation without changing the booking or inventory", async () => {
+  await withBookingEvent(1, async id => {
+    const bookingId = await purchaseTwo(id);
+    await pool.query("UPDATE events SET starts_at=clock_timestamp() WHERE id=$1", [id]);
+    const reply = await post("/api/bookings/" + bookingId + "/cancel", {}, customer);
+    expect(reply.status).toBe(409);
+    expect((await reply.json()).error.code).toBe("EVENT_STARTED");
+    expect((await (await history(customer)).json()).items[0]).toMatchObject({ status: "confirmed", cancellable: false });
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1", [id])).rows[0].seats_available).toBe(1);
+  });
+});
