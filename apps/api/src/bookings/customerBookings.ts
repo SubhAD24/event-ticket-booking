@@ -1,3 +1,4 @@
+import { cancellationScope } from "../verification/cancellationDelivery.ts";
 import { consumeCode } from "../verification/codes.ts";
 import type { Pool } from "pg";
 import { withTransaction } from "../db/withTransaction.ts";
@@ -14,7 +15,7 @@ export async function listMyBookings(pool: Pool, userId: string) {
   return rows;
 }
 
-export function cancelMyBooking(pool: Pool, userId: string, id: string, secret: Uint8Array, proof: {challengeId:string;code:string}|undefined) {
+export function cancelMyBooking(pool: Pool, userId: string, id: string, secret: Uint8Array, proof: {challengeId:string;code:string}|undefined, mode:"sms"|"demo") {
   return withTransaction(pool, async tx => {
     const lookup = await tx.query("SELECT event_id FROM bookings WHERE id=$1 AND user_id=$2", [id, userId]);
     if (!lookup.rowCount) return "BOOKING_NOT_FOUND";
@@ -27,12 +28,14 @@ export function cancelMyBooking(pool: Pool, userId: string, id: string, secret: 
     const window = await bookingWindow(tx, eventId);
     if (!window.open) return "EVENT_STARTED";
     if (!proof) return "INVALID_CODE";
-    const verified = await consumeCode(tx,secret,userId,"cancel:"+id,proof.challengeId,proof.code);
+    const verified = await consumeCode(tx,secret,userId,cancellationScope(mode,id),proof.challengeId,proof.code);
     if (!verified) return "INVALID_CODE";
     const remaining = booking.ticket_count-booking.cancelled_count-verified.quantity;
     if (remaining<0) return "INVALID_QUANTITY";
-    const phone = await tx.query("UPDATE users SET mobile=$2 WHERE id=$1 AND (mobile IS NULL OR mobile=$2)",[userId,verified.destination]);
-    if (!phone.rowCount) return "PHONE_CHANGED";
+    if (mode === "sms") {
+      const phone = await tx.query("UPDATE users SET mobile=$2 WHERE id=$1 AND (mobile IS NULL OR mobile=$2)",[userId,verified.destination]);
+      if (!phone.rowCount) return "PHONE_CHANGED";
+    }
     const status = remaining===0 ? "cancelled" : "confirmed";
     await tx.query(`UPDATE bookings SET cancelled_count=cancelled_count+$2,status=$3,
       cancelled_at=CASE WHEN $3='cancelled' THEN $4::timestamptz ELSE NULL END WHERE id=$1`,[id,verified.quantity,status,window.at]);

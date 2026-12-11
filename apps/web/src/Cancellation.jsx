@@ -1,7 +1,7 @@
 import React,{useState} from "react";
 import {request} from "./api.js";
 
-export function Cancellation({item,token,complete,onExpired}){
+export function Cancellation({item,token,complete,onExpired,localDemo}){
   const [open,setOpen]=useState(false),[quantity,setQuantity]=useState(1),[challenge,setChallenge]=useState(null);
   const [error,setError]=useState(""),[busy,setBusy]=useState(false);
   const base="/bookings/"+item.id+"/cancel";
@@ -20,15 +20,16 @@ export function Cancellation({item,token,complete,onExpired}){
   const selected=Number(quantity);
   const valid=Number.isInteger(selected) && selected>=1 && selected<=item.remainingTickets;
   return <form onSubmit={submit} className="grid gap-3">
-    {challenge?<><p>Verify cancellation of {quantity} ticket(s) with the code sent to •••• {challenge.mobileHint}.</p>
-    <label>SMS code<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required/></label></>:<>
+    {challenge?<>{challenge.demoCode ? <p role="status">Local demo code: <strong data-testid="demo-code">{challenge.demoCode}</strong>. Enter it below to cancel {quantity} ticket(s).</p> : <p>Verify cancellation of {quantity} ticket(s) with the code sent to •••• {challenge.mobileHint}.</p>}
+    <label>{challenge.demoCode ? "Demo code" : "SMS code"}<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required/></label></>:<>
     <label>Tickets to cancel<input type="number" min="1" max={item.remainingTickets} value={quantity} onChange={e=>setQuantity(e.target.value)} required/></label>
     <small>{valid ? (item.remainingTickets-selected)+" ticket(s) will remain valid." : "Choose 1 to "+item.remainingTickets+" tickets."}</small>
-    {item.mobileHint?<p>SMS to •••• {item.mobileHint}</p>:<>
-      <label>Mobile number<input name="mobile" type="tel" autoComplete="tel" placeholder="+91…" required/></label>
+    {localDemo && <p>Reviewer demo. Your verification code will appear here.</p>}
+    {item.mobileHint?(localDemo ? null : <p>SMS to •••• {item.mobileHint}</p>):<>
+      {!localDemo && <label>Mobile number<input name="mobile" type="tel" autoComplete="tel" placeholder="+91…" required/></label>}
       <label>Current password<input type="password" name="password" autoComplete="current-password" required/></label></>}</>}
     {error && <p role="alert">{error}</p>}
-    <button disabled={busy || !valid}>{challenge?"Confirm cancellation":"Send SMS code"}</button>
+    <button disabled={busy || !valid}>{challenge?"Confirm cancellation":localDemo?"Get demo code":"Send SMS code"}</button>
     {challenge && <button type="button" className="plain" disabled={busy} onClick={()=>{setChallenge(null);setError("");}}>Request another code</button>}
     <button type="button" className="plain" disabled={busy} onClick={()=>{setOpen(false);setChallenge(null);setError("");}}>Keep tickets</button>
   </form>;

@@ -184,7 +184,14 @@ async function purchaseTwo(eventId: string) {
 async function cancelProof(id:string,quantity=2){
   const response=await post("/api/bookings/"+id+"/cancel-code",{quantity,password,mobile:"+12025550123"},customer);
   expect(response.status).toBe(202);
-  const {challengeId}=await response.json();
+  const {challengeId,demoCode}=await response.json();
+  if (process.env.OTP_MODE==="local") {
+    expect(demoCode).toMatch(/^\d{6}$/);
+    expect(codes.has(challengeId)).toBe(false);
+    return {challengeId,code:demoCode};
+  }
+  expect(demoCode).toBeUndefined();
+  expect(codes.has(challengeId)).toBe(true);
   return {challengeId,code:codes.get(challengeId)};
 }
 function history(token: string) {

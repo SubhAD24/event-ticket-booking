@@ -45,13 +45,18 @@ On the sign-in screen choose **Forgot password?**. Enter your registered email, 
 
 In **My Bookings**, choose **Cancel booking**, select a quantity, and request an SMS code. The first time, enter your mobile number with country code and confirm your current password. Successful verification links the phone to the account. Later requests use that linked phone. Confirming one ticket from a booking of three returns one seat to sale and leaves two valid. Each further cancellation requires a new code. Purchase totals retain the original price.
 
-**Local demonstration.** Start the API with `OTP_MODE=local`. Each email or SMS code goes into a separate file under the ignored `.ticket-outbox` directory. For a single-user demo, read the latest code in a second PowerShell window at the project root.
+**Reviewer cancellation walkthrough.** With the API running in local mode on a local demo or test database, book two tickets, open My Bookings, select one ticket to cancel, enter the current password when prompted, then choose **Get demo code**. Copy the six-digit code shown on that booking into **Demo code** and confirm. One ticket remains valid. The demo exercises expiry, one-time use and inventory changes using PostgreSQL. It does not send SMS or register a verified phone. Local email password recovery still uses the private outbox.
+
+**Real mobile delivery.** Configure an SMS-capable Twilio account and sender authorised for the destination. From the project root, copy `.env.sms.example` to the ignored `.env.sms`. Enter your Twilio account SID, auth token and sender in that private file. Keep the API terminal's existing `DATABASE_URL` and `JWT_SECRET`, stop the server, then restart it with:
 
 ```powershell
-Get-ChildItem .ticket-outbox -Filter *.txt | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Get-Content
+$env:OTP_MODE = "live"
+node --env-file=.env.sms apps/api/src/server.ts
 ```
 
-**Live delivery.** Set `OTP_MODE=live` on the API process. Configure `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` for SMS, and `RESEND_API_KEY` and `RESET_FROM_EMAIL` for email. Supply a sender authorised by each provider for the destination. Restart the API after changing settings. Credentials belong in the process environment. Provider delivery and charges depend on the account and destination. Codes expire after ten minutes and allow five guesses. A replacement code can be requested after a minute. Real provider delivery needs a separate acceptance check.
+Use a fresh customer account for a first live check. Choose one ticket, enter your mobile number including country code and your current password, and press **Send SMS code**. The handset receives the code through the provider. Entering the code links the number and confirms the cancellation. If delivery is rejected, the API leaves the tickets valid. An accepted send can still fail downstream. Check Twilio messaging logs when the handset receives nothing. Country permissions, trial recipient restrictions and sender registration depend on the account and route. Email recovery in live mode separately requires Resend credentials. A browser cannot select local mode. Live and demo challenges have separate verification scopes. Use separate databases for public service and local demos.
+
+Run `node --test tests/sms-delivery.test.ts` to check mode isolation and the Twilio request contract with simulated provider responses.
 
 ## Screenshots of the customer journey
 
