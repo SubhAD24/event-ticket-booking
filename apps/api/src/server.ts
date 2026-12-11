@@ -8,7 +8,13 @@ const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error("Set DATABASE_URL before starting the API");
 const port = Number(process.env.PORT ?? 3000);
 const pool = new pg.Pool({ connectionString, max: 10, connectionTimeoutMillis: 10000 });
-const server = createApp(pool, jwtSecret).listen(port, "127.0.0.1", () => {
+const server = createApp(pool, jwtSecret).listen(port, "127.0.0.1");
+server.once("error", (error: NodeJS.ErrnoException) => {
+  console.error(error.code === "EADDRINUSE" ? "Port " + port + " is already in use. Stop the previous Ticket API before restarting." : error.message);
+  process.exitCode = 1;
+  void pool.end();
+});
+server.once("listening", () => {
   console.log("Ticket API listening at http://127.0.0.1:" + port);
 });
 function stop() {
