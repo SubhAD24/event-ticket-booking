@@ -1,3 +1,4 @@
+import { manageRoutes } from "./manage.routes.ts";
 import { bookEvent } from "../bookings/book.route.ts";
 import express from "express";
 import type { Pool } from "pg";
@@ -38,5 +39,6 @@ export function eventRoutes(pool: Pool, secret: Uint8Array) {
     }
   });
   router.post("/:id/book", requireUser(pool, secret), express.json({ limit: "8kb" }), bookEvent(pool));
+  router.use(manageRoutes(pool, secret));
   return router;
 }
