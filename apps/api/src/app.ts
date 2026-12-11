@@ -1,3 +1,4 @@
+import { bookingsRoutes } from "./bookings/bookings.routes.ts";
 import { eventRoutes } from "./events/event.routes.ts";
 import express from "express";
 import type { ErrorRequestHandler } from "express";
@@ -51,6 +52,7 @@ export function createApp(pool: Pool, jwtSecret: Uint8Array) {
     res.json({ accessToken, tokenType: "Bearer", expiresIn: 3600 });
   });
   app.use("/api/events", eventRoutes(pool, jwtSecret));
+  app.use("/api/bookings", bookingsRoutes(pool, jwtSecret));
   const handleError: ErrorRequestHandler = (error, _req, res, next) => {
     if (res.headersSent) return next(error);
     const status = error.type === "entity.parse.failed" ? 400 : error.type === "entity.too.large" ? 413 : 500;
