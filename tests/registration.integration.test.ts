@@ -15,10 +15,12 @@ const email = randomUUID() + "@example.test";
 const jwtSecret = randomBytes(32);
 const loginEmail = randomUUID() + "@example.test";
 const password = "a long test passphrase";
+const resetEmail=randomUUID()+"@example.test";
+let resetCode="";
 let server: Server;
 let endpoint: string;
 beforeAll(async () => {
-  server = createApp(pool, jwtSecret).listen(0, "127.0.0.1");
+  server = createApp(pool, jwtSecret, async m=>{resetCode=m.code;}).listen(0, "127.0.0.1");
   await new Promise<void>((resolve, reject) => {
     server.once("listening", resolve);
     server.once("error", reject);
@@ -28,7 +30,7 @@ beforeAll(async () => {
 afterAll(async () => {
   try {
     if (server) await new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve()));
-    await pool.query("DELETE FROM users WHERE email = ANY($1::text[])", [[email, loginEmail]]);
+    await pool.query("DELETE FROM users WHERE email = ANY($1::text[])", [[email, loginEmail, resetEmail]]);
   } finally {
     await pool.end();
   }
@@ -84,4 +86,19 @@ test("a registered customer receives a one-hour signed token; failed logins shar
       error: { code: "INVALID_CREDENTIALS", message: "Invalid email or password.", requestId: expect.any(String) },
     });
   }
+});
+
+test("email recovery replaces the password, invalidates the session and consumes the code",async()=>{
+  const auth=(route:string,body:object)=>fetch(endpoint.replace("/register","/"+route),{
+    method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+  const body={email:resetEmail,password};
+  expect((await register(body)).status).toBe(201);
+  const token=(await (await auth("login",body)).json()).accessToken;
+  expect((await auth("forgot-password",{email:resetEmail})).status).toBe(202);
+  const reset={email:resetEmail,code:resetCode,password:"a new unique passphrase"};
+  expect((await auth("reset-password",reset)).status).toBe(204);
+  expect((await auth("reset-password",reset)).status).toBe(400);
+  expect((await auth("login",body)).status).toBe(401);
+  expect((await auth("login",{...body,password:reset.password})).status).toBe(200);
+  expect((await fetch(endpoint.replace("auth/register","bookings/me"),{headers:{authorization:"Bearer "+token}})).status).toBe(401);
 });

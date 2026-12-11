@@ -9,7 +9,7 @@ const edits = createEventBody.omit({ seatsAvailable: true }).partial().refine(v 
 const addition = z.strictObject({ seats: z.number().int().positive().max(2147483647) });
 
 async function confirmedSeats(tx: PoolClient, id: string) {
-  const result = await tx.query("SELECT coalesce(sum(ticket_count),0) AS n FROM bookings WHERE event_id=$1 AND status='confirmed'", [id]);
+  const result = await tx.query("SELECT coalesce(sum(ticket_count-cancelled_count),0) AS n FROM bookings WHERE event_id=$1 AND status='confirmed'", [id]);
   return Number(result.rows[0].n);
 }
 

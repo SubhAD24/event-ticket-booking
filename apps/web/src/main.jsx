@@ -5,7 +5,11 @@ import { Admin } from "./Admin.jsx";
 import { Customer } from "./Customer.jsx";
 import "./styles.css";
 
+import {Recovery} from "./Recovery.jsx";
+import {Scene} from "./Scene.jsx";
+
 function SignIn({ onLogin }) {
+  const [recover,setRecover]=useState(false);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -24,7 +28,8 @@ function SignIn({ onLogin }) {
     finally { setBusy(false); }
   }
   return <div className="auth-layout">
-    <div className="art" aria-hidden="true"><div className="orb"></div><div className="stage"></div></div>
+    <Scene/>
+    {recover ? <Recovery back={message=>{setRecover(false);setError(message);}}/> :
     <section className="auth-panel"><h1>{creating ? "Create your account" : "Welcome back."}</h1>
       <p>Sign in to discover events and manage your tickets.</p>
       <form onSubmit={submit} className="grid gap-4">
@@ -34,8 +39,9 @@ function SignIn({ onLogin }) {
         {error && <p role="alert">{error}</p>}
         <button disabled={busy}>{busy ? "Please wait…" : creating ? "Create account" : "Sign in"}</button>
       </form>
+      {!creating && <button className="plain" onClick={()=>{setRecover(true);setError("");}}>Forgot password?</button>}
       <button className="plain" disabled={busy} onClick={() => {setCreating(!creating); setError("");}}>{creating ? "Already registered? Sign in" : "New here? Create an account"}</button>
-    </section></div>;
+    </section>}</div>;
 }
 function App() {
   const [token, setToken] = useState("");

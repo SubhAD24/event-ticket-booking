@@ -1,3 +1,4 @@
+import {Scene} from "./Scene.jsx";
 import React, { useEffect, useState } from "react";
 import { request } from "./api.js";
 import { dateTime, money } from "./format.js";
@@ -49,7 +50,7 @@ export function Admin({ token, onExpired }) {
     } catch(error) { if(error.status===401) onExpired(); else setNotice(error.message); }
     finally {setBusy(false);}
   }
-  return <section><h1>Manage events</h1>
+  return <section><div className="vista"><h1>Manage events</h1><Scene compact/></div>
     {notice && <p className="notice" role="status">{notice}</p>}
     {form ? <EventForm key={form.id || "new"} event={form.id ? form : null} busy={busy} close={()=>setForm(null)}
       save={body=>mutate(form.id ? "/events/"+form.id : "/events",form.id ? "PUT" : "POST",body,"Event saved.")}/> :

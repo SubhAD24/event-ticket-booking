@@ -6,7 +6,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 45000,
-  reporter: [["list"], ["html", { outputFolder: "../../docs/test-report/browser", open: "never" }]],
+  reporter: [["list"], ["html", { outputFolder: "../../docs/test-report/verified-tickets", open: "never" }]],
   use: {
     browserName: "chromium",
     baseURL: "http://127.0.0.1:5173",

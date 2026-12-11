@@ -5,7 +5,7 @@
   "scripts": {
     "test": "playwright test",
     "install:browser": "playwright install chromium",
-    "report": "playwright show-report ../../docs/test-report/browser"
+    "report": "playwright show-report ../../docs/test-report/verified-tickets"
   },
   "devDependencies": { "@playwright/test": "^1.55.0" }
 }

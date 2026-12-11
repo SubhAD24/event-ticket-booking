@@ -12,6 +12,7 @@ Use Node.js 24.14.1 (the version used for the assessment), npm, Git and Docker D
 npm ci
 docker compose up -d --wait db
 $env:DATABASE_URL = "postgresql://tickets:tickets_local@127.0.0.1:55432/tickets_test"
+$env:OTP_MODE = "local"
 $env:JWT_SECRET = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 npm run migrate
 node db/seed-demo.ts
@@ -38,22 +39,36 @@ $email = Read-Host "Email of your registered local demo admin"
 node db/promote-demo-admin.ts $email
 ```
 
+## Password recovery and ticket cancellation
+
+On the sign-in screen choose **Forgot password?**. Enter your registered email, then enter the six-digit email code and a new password. Successful recovery expires existing sign-ins.
+
+In **My Bookings**, choose **Cancel booking**, select a quantity, and request an SMS code. The first time, enter your mobile number with country code and confirm your current password. Successful verification links the phone to the account. Later requests use that linked phone. Confirming one ticket from a booking of three returns one seat to sale and leaves two valid. Each further cancellation requires a new code. Purchase totals retain the original price.
+
+**Local demonstration.** Start the API with `OTP_MODE=local`. Each email or SMS code goes into a separate file under the ignored `.ticket-outbox` directory. For a single-user demo, read the latest code in a second PowerShell window at the project root.
+
+```powershell
+Get-ChildItem .ticket-outbox -Filter *.txt | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | Get-Content
+```
+
+**Live delivery.** Set `OTP_MODE=live` on the API process. Configure `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` for SMS, and `RESEND_API_KEY` and `RESET_FROM_EMAIL` for email. Supply a sender authorised by each provider for the destination. Restart the API after changing settings. Credentials belong in the process environment. Provider delivery and charges depend on the account and destination. Codes expire after ten minutes and allow five guesses. A replacement code can be requested after a minute. Real provider delivery needs a separate acceptance check.
+
 ## Screenshots of the customer journey
 
 The browser test captured these screens from the running application.
 
-![Discover a future event and select two tickets](docs/screenshots/01-discover.png)
+![Discover a future event and select two tickets](docs/prism-screens/01-discover.png)
 
-![Confirmed booking with the purchase total](docs/screenshots/02-confirmed.png)
+![Confirmed booking with the purchase total](docs/prism-screens/02-confirmed.png)
 
-![Cancelled ticket retained in My Bookings](docs/screenshots/03-cancelled.png)
+![Cancelled ticket retained in My Bookings](docs/prism-screens/03-cancelled.png)
 
 ## API and product decisions
 
 | Access | Routes |
 |---|---|
-| Public | POST /api/auth/register, POST /api/auth/login |
-| Authenticated | GET /api/events, GET /api/events/search, POST /api/events/:id/book, GET /api/bookings/me, POST /api/bookings/:id/cancel |
+| Public | POST /api/auth/register, POST /api/auth/login, POST /api/auth/forgot-password, POST /api/auth/reset-password |
+| Authenticated | GET /api/events, GET /api/events/search, POST /api/events/:id/book, GET /api/bookings/me, POST /api/bookings/:id/cancel-code, POST /api/bookings/:id/cancel |
 | Admin | POST /api/events, PUT /api/events/:id, DELETE /api/events/:id, POST /api/events/:id/add-seats |
 
 Catalogue filters are name, venue, category, dateFrom/dateTo and minPrice/maxPrice. Dates include offsets; the upper date bound is exclusive. Prices use integer paise, so ₹250 is 25000. The API paginates by start time and ID. Booking accepts `{"tickets":2}`; adding seats accepts `{"seats":5}`. The database retains each purchase price even after an admin edits the event.
@@ -69,6 +84,7 @@ React, Vite and Tailwind provide the frontend. Express and TypeScript handle HTT
 Keep the API and web servers running for the browser test. In a third terminal, from the repository root:
 
 ```powershell
+$env:OTP_MODE = "local"
 $env:TEST_DATABASE_URL = "postgresql://tickets:tickets_local@127.0.0.1:55432/tickets_test"
 npm test
 npm --prefix apps/web test
@@ -86,4 +102,4 @@ I used ChatGPT/Codex throughout the assessment. It drafted substantial parts of 
 
 I applied the changes locally, ran the migrations against PostgreSQL, ran the integration and browser tests, and checked the customer flow in the browser. One example of the review process was a failed database test run: Docker Desktop's Linux engine was unavailable, the app returned connection errors, and the suite passed after the database was healthy. AI accelerated drafting, while running the code on my own machine exposed setup and integration issues that generated code alone could not verify.
 
-Assessment conversation records are collected in [prompts/](prompts/). The frontend artwork in this implementation is CSS.
+Assessment conversation records are collected in [prompts/](prompts/). Codex also implemented the quantity selection, recovery and SMS workflows, drew the interactive 3D stage in Canvas, and created the category poster treatments in CSS.

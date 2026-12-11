@@ -2,6 +2,9 @@ import React, { useEffect, useState } from "react";
 import { request } from "./api.js";
 import { dateTime, money, searchParams } from "./format.js";
 
+import {Cancellation} from "./Cancellation.jsx";
+import {Scene} from "./Scene.jsx";
+
 function Filters({ apply }) {
   return <form className="filters" onSubmit={e => {e.preventDefault(); apply(searchParams(new FormData(e.currentTarget)));}}>
     <label>Event name<input name="name" type="search" placeholder="Search events"/></label>
@@ -18,7 +21,8 @@ function EventCard({ item, buy, pending }) {
   const [quantity, setQuantity] = useState("1");
   const n = Number(quantity);
   const valid = Number.isInteger(n) && n >= 1 && n <= item.seatsAvailable;
-  return <article className="ticket"><div className="info"><small>{item.category}</small><h2>{item.name}</h2>
+  const poster=/concert|music|jazz/i.test(item.category)?"sound":/theatre|stage|film/i.test(item.category)?"stage-light":"signal";
+  return <article className="ticket event-pass"><div aria-hidden="true" className={"poster "+poster}><i/><i/><i/><i/></div><div className="info"><small>{item.category}</small><h2>{item.name}</h2>
     <p>{item.venue} · {dateTime(item.startsAt)}</p><p>{money(item.ticketPriceMinor)} per ticket · {item.soldOut ? "Sold out" : item.seatsAvailable + " seats left"}</p></div>
     <form className="stub" onSubmit={e => {e.preventDefault(); if(valid && item.bookable) buy(item.id,n);}}>
       <label>Tickets<input type="number" min="1" max={item.seatsAvailable} value={quantity} disabled={!item.bookable || pending} onChange={e => setQuantity(e.target.value)}/></label>
@@ -36,7 +40,6 @@ export function Customer({ token, onExpired }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
-  const [confirm, setConfirm] = useState("");
   const discover = view === "discover";
   useEffect(() => {
     const ctrl = new AbortController();
@@ -52,10 +55,10 @@ export function Customer({ token, onExpired }) {
         timer = setTimeout(refresh, Math.min(2147483647, Math.max(200, delay+100)));
       }
     }).catch(err => { if(!ctrl.signal.aborted) { if(err.status===401) onExpired(); else setError(err.message); } });
-    window.addEventListener("focus",refresh);
+    if(discover) window.addEventListener("focus",refresh);
     return () => {ctrl.abort(); clearTimeout(timer); window.removeEventListener("focus",refresh);};
   }, [token, view, query, page, version]);
-  function navigate(next) {setView(next); setConfirm(""); setNotice("");}
+  function navigate(next) {setView(next);  setNotice("");}
   async function change(path, body, success) {
     setPending(true); setNotice("");
     try {
@@ -63,10 +66,10 @@ export function Customer({ token, onExpired }) {
     } catch(err) {
       if(err.status===401) onExpired();
       else setNotice(err.status && err.status < 500 ? err.message : "Check My Bookings to confirm the result before trying again.");
-    } finally {setConfirm(""); setPending(false); setVersion(v=>v+1);}
+    } finally { setPending(false); setVersion(v=>v+1);}
   }
   return <section><nav aria-label="Customer navigation">{["discover","bookings"].map(tab=><button key={tab} disabled={pending} className={tab===view?"selected":"plain"} onClick={()=>navigate(tab)}>{tab==="discover"?"Discover":"My Bookings"}</button>)}</nav>
-    <h1>{discover?"Upcoming events":"My Bookings"}</h1>
+    <div className="vista"><h1>{discover?"Upcoming events":"My Bookings"}</h1><Scene compact/></div>
     {discover && <Filters apply={params=>{setQuery(params.toString());setPage(1);setNotice("");}}/>}
     {notice && <p role="status" className="notice">{notice}</p>}
     {error ? <p role="alert">{error} <button className="plain" onClick={()=>setVersion(v=>v+1)}>Retry</button></p> :
@@ -74,9 +77,8 @@ export function Customer({ token, onExpired }) {
       <>{data.items.length===0 && <p>{discover?"No upcoming events match this search.":"Your booked tickets will appear here."}</p>}
         {data.items.map(item=>discover ? <EventCard key={item.id} item={item} pending={pending}
           buy={(id,tickets)=>change("/events/"+id+"/book",{tickets},"Booking confirmed.")}/> :
-          <article className="ticket" key={item.id}><div className="info"><small>{item.status}</small><h2>{item.eventName}</h2><p>{item.venue} · {dateTime(item.startsAt)}</p><p>{item.tickets} ticket(s) · {money(item.totalPriceMinor)} total</p></div>
-            {item.cancellable && <div className="stub">{confirm===item.id ? <><p>Cancel this booking?</p><button disabled={pending} onClick={()=>change("/bookings/"+item.id+"/cancel",{},"Booking cancelled.")}>Yes, cancel</button><button className="plain" disabled={pending} onClick={()=>setConfirm("")}>Keep tickets</button></> :
-              <button className="plain" disabled={pending} onClick={()=>setConfirm(item.id)}>Cancel booking</button>}</div>}</article>)}
+          <article className="ticket" key={item.id}><div className="info"><small>{item.remainingTickets>0 && item.cancelledTickets ? "Partially cancelled" : item.status}</small><h2>{item.eventName}</h2><p>{item.venue} · {dateTime(item.startsAt)}</p><p>{item.tickets} ticket(s) · {money(item.totalPriceMinor)} total at purchase</p>{item.cancelledTickets>0 && <p>{item.remainingTickets} valid · {item.cancelledTickets} cancelled</p>}</div>
+            {item.cancellable && <div className="stub"><Cancellation item={item} token={token} onExpired={onExpired} complete={msg=>{setNotice(msg);setVersion(v=>v+1);}}/></div>}</article>)}
         {discover && (page>1 || data.total>data.pageSize) && <footer><button disabled={page===1} onClick={()=>setPage(p=>p-1)}>Previous</button> Page {page} <button disabled={page*data.pageSize>=data.total} onClick={()=>setPage(p=>p+1)}>Next</button></footer>}
       </>}
     </section>;
