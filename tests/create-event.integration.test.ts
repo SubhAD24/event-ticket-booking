@@ -128,3 +128,49 @@ test("rejects malformed filters and reversed ranges", async () => {
     { dateFrom: later, dateTo: start }, { minPrice: "200", maxPrice: "100" }, { minPrice: "-1" }];
   for (const filters of cases) expect((await getCatalogue("/api/events/search", filters, customer)).status).toBe(400);
 });
+
+async function withBookingEvent(startOffsetDays: number, runTest: (id: string) => Promise<void>) {
+  const id = randomUUID();
+  await pool.query(`INSERT INTO events(id,event_code,name,venue,category,starts_at,ticket_price_minor,seats_available)
+    VALUES ($1,$2,'Ticket demo','Main Hall','concert',clock_timestamp() + $3 * interval '1 day',25000,3)`,
+    [id, id, startOffsetDays]);
+  try {
+    await runTest(id);
+  } finally {
+    await pool.query("DELETE FROM bookings WHERE event_id=$1", [id]);
+    await pool.query("DELETE FROM events WHERE id=$1", [id]);
+  }
+}
+test("booking requires login and accepts only a positive whole ticket count", async () => {
+  await withBookingEvent(1, async id => {
+    const path = "/api/events/" + id + "/book";
+    expect((await post(path, { tickets: 1 })).status).toBe(401);
+    for (const data of [{ tickets: 0 }, { tickets: 1.5 }, { tickets: -1 }, { tickets: "1" }, { tickets: 1, userId: randomUUID() }]) {
+      expect((await post(path, data, customer)).status).toBe(400);
+    }
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1", [id])).rows[0].seats_available).toBe(3);
+  });
+});
+test("a purchase records the caller and price, and overbooking leaves inventory unchanged", async () => {
+  await withBookingEvent(1, async id => {
+    const path = "/api/events/" + id + "/book";
+    const success = await post(path, { tickets: 2 }, customer);
+    expect(success.status).toBe(201);
+    const { booking } = await success.json();
+    const refused = await post(path, { tickets: 2 }, customer);
+    expect(refused.status).toBe(409);
+    expect((await refused.json()).error.code).toBe("INSUFFICIENT_SEATS");
+    const { rows } = await pool.query(`SELECT b.id, b.status, b.ticket_count, b.total_price_minor, u.email, e.seats_available
+      FROM bookings b JOIN users u ON u.id=b.user_id JOIN events e ON e.id=b.event_id WHERE b.event_id=$1`, [id]);
+    expect(rows).toEqual([{ id: booking.id, status: "confirmed", ticket_count: 2, total_price_minor: "50000", email: emails[1], seats_available: 1 }]);
+  });
+});
+test("past events and missing events cannot be booked", async () => {
+  await withBookingEvent(-1, async id => {
+    const past = await post("/api/events/" + id + "/book", { tickets: 1 }, customer);
+    expect(past.status).toBe(409);
+    expect((await past.json()).error.code).toBe("EVENT_STARTED");
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1", [id])).rows[0].seats_available).toBe(3);
+  });
+  expect((await post("/api/events/" + randomUUID() + "/book", { tickets: 1 }, customer)).status).toBe(404);
+});
