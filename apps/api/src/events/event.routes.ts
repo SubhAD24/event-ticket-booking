@@ -1,3 +1,4 @@
+import { bookEvent } from "../bookings/book.route.ts";
 import express from "express";
 import type { Pool } from "pg";
 import { requireUser } from "../identity/authorize.ts";
@@ -36,5 +37,6 @@ export function eventRoutes(pool: Pool, secret: Uint8Array) {
       res.status(409).json({ error: { code: "EVENT_CODE_IN_USE", message: "Choose a unique event code.", requestId } });
     }
   });
+  router.post("/:id/book", requireUser(pool, secret), express.json({ limit: "8kb" }), bookEvent(pool));
   return router;
 }
