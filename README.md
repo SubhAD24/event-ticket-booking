@@ -114,3 +114,15 @@ Open http://127.0.0.1:5173. Create an account, filter events, select a quantity,
 To enable a local demo admin, register a separate account, set DATABASE_URL to your local test/demo database, and run `node db/promote-demo-admin.ts your-demo-email@example.com` from the repository root. Sign out and sign back in. Choose **Manage events** to create or edit upcoming events, add inventory and archive events. Keep your original customer account for permission tests.
 
 PUT /api/events/:id accepts editable event fields. Inventory is adjusted separately through POST /api/events/:id/add-seats. Archiving uses DELETE /api/events/:id and preserves booking history and the event code. Archiving future events or changing the start time with confirmed tickets returns 409. Price changes apply to future purchases. Customer accounts cannot perform these mutations.
+
+## Browser verification and submission screenshots
+
+Keep the local API and Vite frontend running on ports 3000 and 5173. Use the same local tickets_test database for the app and the test. From a third PowerShell window at the project root:
+
+```powershell
+npm --prefix tests/browser install
+npm --prefix tests/browser run install:browser
+npm --prefix tests/browser test
+```
+
+The test uses a new demo user and a uniquely named event, then removes its own fixtures. Chromium registers, searches, books two tickets, checks the saved ₹500 total, sees stock decrease from five to three, cancels and checks that all five seats return. On success, review the three application screenshots under docs/screenshots/ and the generated HTML test report under docs/test-report/browser/. Open the report with `npm --prefix tests/browser run report`. Include the reviewed screenshots and actual test results in the final submission. AI helped draft this browser test; preserve the related conversation in the assessment AI history.

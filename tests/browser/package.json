@@ -1,0 +1,11 @@
+{
+  "name": "ticket-desk-browser-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "install:browser": "playwright install chromium",
+    "report": "playwright show-report ../../docs/test-report/browser"
+  },
+  "devDependencies": { "@playwright/test": "^1.55.0" }
+}
