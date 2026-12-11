@@ -223,3 +223,34 @@ test("started events close cancellation without changing the booking or inventor
     expect((await pool.query("SELECT seats_available FROM events WHERE id=$1", [id])).rows[0].seats_available).toBe(1);
   });
 });
+
+function manage(id: string, method: string, token: string, data?: object) {
+  return fetch(base + "/api/events/" + id, { method, headers: {
+    authorization: "Bearer " + token, "content-type": "application/json",
+  }, body: data && JSON.stringify(data) });
+}
+test("admin edits preserve stock and atomic seat additions require admin access", async () => {
+  await withBookingEvent(1, async id => {
+    expect((await manage(id, "PUT", customer, { name: "Changed" })).status).toBe(403);
+    expect((await manage(id, "DELETE", customer)).status).toBe(403);
+    expect((await post("/api/events/"+id+"/add-seats", { seats: 2 }, customer)).status).toBe(403);
+    expect((await manage(id, "PUT", admin, { eventCode: catalogueCodes[0] })).status).toBe(409);
+    expect((await manage(id, "PUT", admin, { name: "Updated title" })).status).toBe(204);
+    expect((await post("/api/events/"+id+"/add-seats", { seats: 0 }, admin)).status).toBe(400);
+    const add = () => post("/api/events/"+id+"/add-seats", { seats: 4 }, admin);
+    expect((await Promise.all([add(),add()])).map(r=>r.status)).toEqual([200,200]);
+    expect((await pool.query("SELECT name,seats_available FROM events WHERE id=$1",[id])).rows[0]).toEqual({name:"Updated title",seats_available:11});
+  });
+});
+test("confirmed bookings protect the schedule and archival; cancelled history survives archival", async () => {
+  await withBookingEvent(1, async id => {
+    const bookingId = await purchaseTwo(id);
+    expect((await manage(id, "PUT", admin, { startsAt: later })).status).toBe(409);
+    expect((await manage(id, "DELETE", admin)).status).toBe(409);
+    expect((await manage(id, "PUT", admin, { ticketPriceMinor: 75000 })).status).toBe(204);
+    expect((await post("/api/bookings/"+bookingId+"/cancel",{},customer)).status).toBe(200);
+    expect((await manage(id, "DELETE", admin)).status).toBe(204);
+    expect((await post("/api/events/"+id+"/book",{tickets:1},customer)).status).toBe(404);
+    expect((await (await history(customer)).json()).items[0]).toMatchObject({id:bookingId,status:"cancelled",totalPriceMinor:"50000"});
+  });
+});
