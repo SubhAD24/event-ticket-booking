@@ -78,3 +78,9 @@ AI assistance covered query validation, SQL, access-control reuse and catalogue 
 Send POST /api/events/:id/book with a bearer token and JSON such as `{"tickets":2}`. A 201 response contains booking.id, eventId, tickets and status. The API derives the owner from the token and saves the unit price and total from the locked event. Invalid quantities return 400, unavailable events return 404, and a past start or insufficient inventory returns 409. After an ambiguous network failure, avoid automatically repeating a purchase.
 
 AI assistance in this milestone covered the HTTP handler, status mappings and integration cases. Record your observed test results and retain the conversation in the assessment AI history.
+
+## My Bookings and cancellation
+
+GET /api/bookings/me returns the signed-in user's confirmed and cancelled bookings in newest-first order. The response includes the event, ticket quantity, purchase-time prices, timestamps and a server-calculated cancellable flag. totalPriceMinor is a decimal string in paise to preserve PostgreSQL bigint precision.
+
+POST /api/bookings/:id/cancel requires the owner's bearer token. A successful request returns 200. A repeat request or a started event returns 409; missing bookings and bookings belonging to someone else return 404. The transaction locks the event first and then the booking, checks the clock and restores seats atomically. No new dependencies or migrations are required. AI-assisted implementation and tests for these endpoints belong in the assessment AI history.
