@@ -84,3 +84,27 @@ AI assistance in this milestone covered the HTTP handler, status mappings and in
 GET /api/bookings/me returns the signed-in user's confirmed and cancelled bookings in newest-first order. The response includes the event, ticket quantity, purchase-time prices, timestamps and a server-calculated cancellable flag. totalPriceMinor is a decimal string in paise to preserve PostgreSQL bigint precision.
 
 POST /api/bookings/:id/cancel requires the owner's bearer token. A successful request returns 200. A repeat request or a started event returns 409; missing bookings and bookings belonging to someone else return 404. The transaction locks the event first and then the booking, checks the clock and restores seats atomically. No new dependencies or migrations are required. AI-assisted implementation and tests for these endpoints belong in the assessment AI history.
+
+## Customer web app (local demo)
+
+The React/Vite/Tailwind client is under apps/web. Its dev server proxies /api to the local API on port 3000. From the repository root, start Docker Desktop and run the following in **PowerShell**:
+
+```powershell
+docker compose up -d --wait db
+$env:DATABASE_URL = "postgresql://tickets:tickets_local@127.0.0.1:55432/tickets_test"
+$env:JWT_SECRET = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+npm run migrate
+node db/seed-demo.ts
+npm start
+```
+
+Keep the API running. In another PowerShell window at the repository root:
+
+```powershell
+npm --prefix apps/web install
+npm --prefix apps/web test
+npm --prefix apps/web run build
+npm --prefix apps/web run dev
+```
+
+Open http://127.0.0.1:5173. Create an account, filter events, select a quantity, book and cancel under My Bookings. Reloading the page clears the in-memory token and requires a fresh login. No real payment is collected. Demo fixtures use unique DEMO- codes; running the seed again preserves seat counts. The artwork is original CSS. This is the customer UI; admin screens and production hosting are separate milestones. Commit the frontend package-lock.json after installation and preserve this AI session for the assessment.
