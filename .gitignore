@@ -4,3 +4,5 @@ coverage/
 test-results/
 
 apps/web/dist/
+
+.ticket-outbox/

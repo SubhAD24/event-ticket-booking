@@ -21,6 +21,7 @@ const start = new Date(Date.now() + 2 * 86400000).toISOString();
 const later = new Date(Date.now() + 3 * 86400000).toISOString();
 const password = "a local test passphrase";
 const emails = ["admin", "customer"].map(role => role + run + "@example.test");
+const codes=new Map<string,string>();
 let server: Server;
 let base: string;
 let admin: string;
@@ -33,7 +34,7 @@ function post(path: string, data: object, token?: string) {
   });
 }
 beforeAll(async () => {
-  server = createApp(pool, randomBytes(32)).listen(0, "127.0.0.1");
+  server = createApp(pool, randomBytes(32), async m=>{codes.set(m.id,m.code);}).listen(0, "127.0.0.1");
   await once(server, "listening");
   base = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
   const hash = await hashPassword(password);
@@ -180,6 +181,12 @@ async function purchaseTwo(eventId: string) {
   expect(response.status).toBe(201);
   return (await response.json()).booking.id as string;
 }
+async function cancelProof(id:string,quantity=2){
+  const response=await post("/api/bookings/"+id+"/cancel-code",{quantity,password,mobile:"+12025550123"},customer);
+  expect(response.status).toBe(202);
+  const {challengeId}=await response.json();
+  return {challengeId,code:codes.get(challengeId)};
+}
 function history(token: string) {
   return fetch(base + "/api/bookings/me", { headers: { authorization: "Bearer " + token } });
 }
@@ -203,7 +210,8 @@ test("history is private and preserves the purchase price", async () => {
 test("concurrent cancellations restore the purchased seats once and retain history", async () => {
   await withBookingEvent(1, async id => {
     const bookingId = await purchaseTwo(id);
-    const cancel = () => post("/api/bookings/" + bookingId + "/cancel", {}, customer);
+    const proof=await cancelProof(bookingId);
+    const cancel = () => post("/api/bookings/" + bookingId + "/cancel", proof, customer);
     const replies = await Promise.all([cancel(), cancel()]);
     expect(replies.map(r => r.status).sort()).toEqual([200, 409]);
     expect((await pool.query("SELECT seats_available FROM events WHERE id=$1", [id])).rows[0].seats_available).toBe(3);
@@ -248,9 +256,36 @@ test("confirmed bookings protect the schedule and archival; cancelled history su
     expect((await manage(id, "PUT", admin, { startsAt: later })).status).toBe(409);
     expect((await manage(id, "DELETE", admin)).status).toBe(409);
     expect((await manage(id, "PUT", admin, { ticketPriceMinor: 75000 })).status).toBe(204);
-    expect((await post("/api/bookings/"+bookingId+"/cancel",{},customer)).status).toBe(200);
+    expect((await post("/api/bookings/"+bookingId+"/cancel",await cancelProof(bookingId),customer)).status).toBe(200);
     expect((await manage(id, "DELETE", admin)).status).toBe(204);
     expect((await post("/api/events/"+id+"/book",{tickets:1},customer)).status).toBe(404);
     expect((await (await history(customer)).json()).items[0]).toMatchObject({id:bookingId,status:"cancelled",totalPriceMinor:"50000"});
+  });
+});
+
+test("partial cancellation requires a fresh code and restores only the selected ticket",async()=>{
+  await withBookingEvent(1,async event=>{
+    const id=await purchaseTwo(event),path="/api/bookings/"+id+"/cancel";
+    const proof=await cancelProof(id,1);
+    expect((await post(path,{...proof,code:proof.code==="000000"?"111111":"000000"},customer)).status).toBe(400);
+    expect((await post(path,proof,customer)).status).toBe(200);
+    expect((await post(path,proof,customer)).status).toBe(400);
+    expect((await (await history(customer)).json()).items[0]).toMatchObject({remainingTickets:1,cancelledTickets:1,cancellable:true});
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1",[event])).rows[0].seats_available).toBe(2);
+  });
+});
+
+test("five wrong codes or an expired code leave inventory and tickets unchanged",async()=>{
+  await withBookingEvent(1,async event=>{
+    const id=await purchaseTwo(event),path="/api/bookings/"+id+"/cancel";
+    const proof=await cancelProof(id,1);
+    const wrong={...proof,code:proof.code==="000000"?"111111":"000000"};
+    for(let i=0;i<5;i++) expect((await post(path,wrong,customer)).status).toBe(400);
+    expect((await post(path,proof,customer)).status).toBe(400);
+    await pool.query("UPDATE verification_codes SET issued_at=clock_timestamp()-interval '2 minutes' WHERE id=$1",[proof.challengeId]);
+    const newProof=await cancelProof(id,1);
+    await pool.query("UPDATE verification_codes SET expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",[newProof.challengeId]);
+    expect((await post(path,newProof,customer)).status).toBe(400);
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1",[event])).rows[0].seats_available).toBe(1);
   });
 });

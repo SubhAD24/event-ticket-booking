@@ -15,11 +15,11 @@ export function loadJwtSecret(value: string | undefined): Buffer {
 }
 
 export async function authenticate(pool: Pool, input: z.infer<typeof loginBody>, secret: Uint8Array) {
-  const { rows } = await pool.query("SELECT id, role, password_hash FROM users WHERE email = $1", [input.email]);
+  const { rows } = await pool.query("SELECT id, role, password_hash, session_version FROM users WHERE email = $1", [input.email]);
   const user = rows[0];
   const matches = await verifyPassword(input.password, user?.password_hash);
   if (!user || !matches) return null;
-  return new SignJWT({ role: user.role })
+  return new SignJWT({ role: user.role, ver:user.session_version })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setSubject(user.id).setIssuer(tokenIssuer).setAudience(tokenAudience)
     .setIssuedAt().setExpirationTime("1h").sign(secret);

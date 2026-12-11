@@ -1,0 +1,32 @@
+import React,{useState} from "react";
+import {request} from "./api.js";
+
+export function Cancellation({item,token,complete,onExpired}){
+  const [open,setOpen]=useState(false),[quantity,setQuantity]=useState(1),[challenge,setChallenge]=useState(null);
+  const [error,setError]=useState(""),[busy,setBusy]=useState(false);
+  const base="/bookings/"+item.id+"/cancel";
+  async function submit(event){
+    event.preventDefault();const fields=Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);setError("");
+    try{
+      if(challenge){
+        const {booking}=await request(base,{token,body:{challengeId:challenge.challengeId,code:fields.code}});
+        complete(booking.cancelledNow+" ticket(s) cancelled. "+booking.remainingTickets+" still valid.");
+      } else setChallenge(await request(base+"-code",{token,body:{...fields,quantity:Number(quantity)}}));
+    }catch(err){if(err.status===401)onExpired();else setError(err.message);}finally{setBusy(false);}
+  }
+  if(!open)return <button className="plain" onClick={()=>setOpen(true)}>Cancel booking</button>;
+  return <form onSubmit={submit} className="grid gap-3">
+    {challenge?<><p>Verify cancellation of {quantity} ticket(s) with the code sent to •••• {challenge.mobileHint}.</p>
+    <label>SMS code<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required/></label></>:<>
+    <label>Tickets to cancel<input type="number" min="1" max={item.remainingTickets} value={quantity} onChange={e=>setQuantity(e.target.value)} required/></label>
+    <small>{Math.max(0,item.remainingTickets-Number(quantity))} ticket(s) will remain valid.</small>
+    {item.mobileHint?<p>SMS to •••• {item.mobileHint}</p>:<>
+      <label>Mobile number<input name="mobile" type="tel" autoComplete="tel" placeholder="+91…" required/></label>
+      <label>Current password<input type="password" name="password" autoComplete="current-password" required/></label></>}</>}
+    {error && <p role="alert">{error}</p>}
+    <button disabled={busy}>{challenge?"Confirm cancellation":"Send SMS code"}</button>
+    {challenge && <button type="button" className="plain" disabled={busy} onClick={()=>{setChallenge(null);setError("");}}>Request another code</button>}
+    <button type="button" className="plain" disabled={busy} onClick={()=>{setOpen(false);setChallenge(null);setError("");}}>Keep tickets</button>
+  </form>;
+}

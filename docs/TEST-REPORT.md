@@ -1,6 +1,12 @@
 # Test report
 
-Recorded 11 December 2026. Results below combine separate observed runs.
+## Verified ticket changes, 11 December 2026
+
+The updated frontend built successfully with Vite. Four API unit tests, two frontend unit tests, 26 HTTP/PostgreSQL tests and two Chromium journeys passed (34 total). The integration run used an isolated PostgreSQL 19 instance, Node 24 and Vitest 3.2.7. Browser tests used a local outbox with the application and API running. One journey books and cancels two tickets. The other resets a password on a mobile viewport, signs in, and checks horizontal overflow. One-ticket partial cancellation, OTP replay, expiry, five failed guesses, and restoration of exactly one seat were exercised at the integration layer. SMS carrier delivery, real email delivery and frame-rate benchmarks remain unverified.
+
+## Earlier Windows baseline
+
+Results below combine separate observed runs before the verified ticket changes.
 
 | Suite | Command | Observed result |
 |---|---|---|

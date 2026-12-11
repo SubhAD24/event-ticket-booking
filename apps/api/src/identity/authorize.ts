@@ -14,6 +14,7 @@ export function requireUser(pool: Pool, secret: Uint8Array, requiredRole?: "admi
     });
     if (!token) { unauthorized(); return; }
     let userId: string;
+    let version: unknown;
     try {
       const { payload } = await jwtVerify(token, secret, {
         algorithms: ["HS256"], issuer: tokenIssuer, audience: tokenAudience,
@@ -23,12 +24,13 @@ export function requireUser(pool: Pool, secret: Uint8Array, requiredRole?: "admi
         unauthorized(); return;
       }
       userId = payload.sub;
+      version = payload.ver ?? 0;
     } catch (error) {
       if (!(error instanceof errors.JOSEError)) throw error;
       unauthorized(); return;
     }
-    const { rows } = await pool.query("SELECT role FROM users WHERE id=$1", [userId]);
-    if (!rows.length) { unauthorized(); return; }
+    const { rows } = await pool.query("SELECT role,session_version FROM users WHERE id=$1", [userId]);
+    if (!rows.length || version !== rows[0].session_version) { unauthorized(); return; }
     if (requiredRole && rows[0].role !== requiredRole) {
       res.status(403).json({ error: { code: "ADMIN_REQUIRED", message: "An admin account is required.", requestId } });
       return;
