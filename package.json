@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node apps/api/src/server.ts",
-    "test": "node --test tests/inventory.test.ts tests/password.test.ts",
+    "test": "node --test tests/inventory.test.ts tests/password.test.ts tests/delivery.test.ts",
     "test:db": "vitest run --no-file-parallelism integration.test.ts",
     "migrate": "node-pg-migrate up --migrations-dir db/migrations"
   },
