@@ -72,3 +72,9 @@ GET /api/events and GET /api/events/search accept a customer or admin bearer tok
 Combine filters to narrow results. Example: GET /api/events/search?category=concert&venue=hall&maxPrice=25000&pageSize=10. Each response contains items, page, pageSize, total and serverTime. Events sort by start time then ID. Empty pages return an empty array and preserve the total count. Invalid filters return 400.
 
 AI assistance covered query validation, SQL, access-control reuse and catalogue tests. Include the session in the assessment AI history and record the observed PostgreSQL results.
+
+## Book tickets
+
+Send POST /api/events/:id/book with a bearer token and JSON such as `{"tickets":2}`. A 201 response contains booking.id, eventId, tickets and status. The API derives the owner from the token and saves the unit price and total from the locked event. Invalid quantities return 400, unavailable events return 404, and a past start or insufficient inventory returns 409. After an ambiguous network failure, avoid automatically repeating a purchase.
+
+AI assistance in this milestone covered the HTTP handler, status mappings and integration cases. Record your observed test results and retain the conversation in the assessment AI history.
