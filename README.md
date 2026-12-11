@@ -56,3 +56,19 @@ POST /api/events accepts an admin bearer token. Use eventCode, name, venue, cate
 For manual local testing, register your own demo account, then promote that exact account in the local database with a parameterised update or a psql session. Sign in again. The integration suite provisions its own admin and customer fixtures and exercises both through the login endpoint. This increment adds no dependencies or migrations.
 
 AI assistance covered the access-control middleware, event schema, SQL and test design. Record your own review and observed integration results in My AI Usage.
+
+## Discover upcoming events
+
+GET /api/events and GET /api/events/search accept a customer or admin bearer token and return the same catalogue. Both omit archived events and events that have already started. Sold-out upcoming events remain visible with bookable=false.
+
+| Query keys | Behaviour |
+|---|---|
+| name, venue | Case-insensitive literal substring. |
+| category | Case-insensitive exact match. |
+| dateFrom, dateTo | ISO timestamps with a timezone and up to millisecond precision. Lower bound inclusive, upper bound exclusive. |
+| minPrice, maxPrice | Inclusive integer **paise** bounds. For a ₹250 ceiling send maxPrice=25000. |
+| page, pageSize | Start at page 1. Default page size 20, maximum 100. |
+
+Combine filters to narrow results. Example: GET /api/events/search?category=concert&venue=hall&maxPrice=25000&pageSize=10. Each response contains items, page, pageSize, total and serverTime. Events sort by start time then ID. Empty pages return an empty array and preserve the total count. Invalid filters return 400.
+
+AI assistance covered query validation, SQL, access-control reuse and catalogue tests. Include the session in the assessment AI history and record the observed PostgreSQL results.
