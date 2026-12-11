@@ -78,7 +78,7 @@ export function Customer({ token, onExpired }) {
         {data.items.map(item=>discover ? <EventCard key={item.id} item={item} pending={pending}
           buy={(id,tickets)=>change("/events/"+id+"/book",{tickets},"Booking confirmed.")}/> :
           <article className="ticket" key={item.id}><div className="info"><small>{item.remainingTickets>0 && item.cancelledTickets ? "Partially cancelled" : item.status}</small><h2>{item.eventName}</h2><p>{item.venue} · {dateTime(item.startsAt)}</p><p>{item.tickets} ticket(s) · {money(item.totalPriceMinor)} total at purchase</p>{item.cancelledTickets>0 && <p>{item.remainingTickets} valid · {item.cancelledTickets} cancelled</p>}</div>
-            {item.cancellable && <div className="stub"><Cancellation item={item} token={token} onExpired={onExpired} complete={msg=>{setNotice(msg);setVersion(v=>v+1);}}/></div>}</article>)}
+            {item.cancellable && <div className="stub"><Cancellation localDemo={data.localDelivery} item={item} token={token} onExpired={onExpired} complete={msg=>{setNotice(msg);setVersion(v=>v+1);}}/></div>}</article>)}
         {discover && (page>1 || data.total>data.pageSize) && <footer><button disabled={page===1} onClick={()=>setPage(p=>p-1)}>Previous</button> Page {page} <button disabled={page*data.pageSize>=data.total} onClick={()=>setPage(p=>p+1)}>Next</button></footer>}
       </>}
     </section>;

@@ -56,14 +56,10 @@ test("a customer books two tickets and cancels, restoring availability", async (
     expect((await (await historyResponse).json()).localDelivery).toBe(true);
     await ticket.getByRole("button", { name: "Cancel booking" }).click();
     await ticket.getByLabel("Tickets to cancel").fill("2");
-    await ticket.getByLabel("Mobile number").fill("+12025550123");
     await ticket.getByLabel("Current password").fill(password);
-    const sent=page.waitForResponse(r=>r.url().endsWith("/cancel-code"));
-    await ticket.getByRole("button",{name:"Send SMS code"}).click();
-    const {challengeId}=await (await sent).json();
-    const file=new URL("../../.ticket-outbox/"+challengeId+".txt",import.meta.url);
-    await ticket.getByLabel("SMS code").fill(await readFile(file,"utf8"));
-    await unlink(file);
+    await ticket.getByRole("button",{name:"Get demo code"}).click();
+    const shownCode=await ticket.getByTestId("demo-code").innerText();
+    await ticket.getByLabel("Demo code",{exact:true}).fill(shownCode);
     await ticket.getByRole("button",{name:"Confirm cancellation"}).click();
     await expect(ticket).toContainText("cancelled");
     await expect(ticket.getByRole("button", { name: "Cancel booking" })).toHaveCount(0);
