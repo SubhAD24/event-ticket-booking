@@ -3,10 +3,11 @@ import { createRoot } from "react-dom/client";
 import { request } from "./api.js";
 import { Admin } from "./Admin.jsx";
 import { Customer } from "./Customer.jsx";
+import { Portal } from "./Portal.jsx";
 import "./styles.css";
 
 import { Recovery } from "./Recovery.jsx";
-import { Scene } from "./Scene.jsx";
+import { Scene } from "./ConcertScene.jsx";
 
 function SignIn({ onLogin }) {
   const [recover, setRecover] = useState(false);
@@ -101,46 +102,10 @@ function SignIn({ onLogin }) {
 }
 
 function App() {
-  const [token, setToken] = useState("");
-  const [manage, setManage] = useState(false);
-  const logout = () => {
-    setToken("");
-    setManage(false);
-  };
-  // The claim controls navigation. API middleware authorises every admin mutation.
-  const isAdmin =
-    token &&
-    JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "admin";
-
   return (
     <>
       <Scene backdrop />
-      <main>
-        <header className="app-header">
-          <strong className="brand">
-            Ticket Desk<span>.</span>
-          </strong>
-          <div className="header-actions">
-            {isAdmin && (
-              <button className="plain" onClick={() => setManage(!manage)}>
-                {manage ? "Customer view" : "Manage events"}
-              </button>
-            )}
-            {token && (
-              <button className="plain" onClick={logout}>
-                Sign out
-              </button>
-            )}
-          </div>
-        </header>
-        {!token ? (
-          <SignIn onLogin={setToken} />
-        ) : manage && isAdmin ? (
-          <Admin token={token} onExpired={logout} />
-        ) : (
-          <Customer token={token} onExpired={logout} />
-        )}
-      </main>
+      <Portal SignIn={SignIn} Admin={Admin} Customer={Customer} />
     </>
   );
 }

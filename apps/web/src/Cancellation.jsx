@@ -44,7 +44,7 @@ export function Cancellation({ item, token, complete, onExpired, localDemo }) {
 
   if (!open) {
     return (
-      <button className="plain" onClick={() => setOpen(true)}>
+      <button className="plain cancel-trigger" onClick={() => setOpen(true)}>
         Cancel booking
       </button>
     );

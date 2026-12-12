@@ -1,3 +1,4 @@
+import { staffRegistrationRoutes } from "./identity/staffRegistration.ts";
 import { recoveryRoutes } from "./identity/recovery.ts";
 import { deliver, type Delivery } from "./verification/delivery.ts";
 import { bookingsRoutes } from "./bookings/bookings.routes.ts";
@@ -53,6 +54,7 @@ export function createApp(pool: Pool, jwtSecret: Uint8Array, send: Delivery = de
     }
     res.json({ accessToken, tokenType: "Bearer", expiresIn: 3600 });
   });
+  app.use("/api/auth", staffRegistrationRoutes(pool,jwtSecret));
   app.use("/api/auth", recoveryRoutes(pool,jwtSecret,send));
   app.use("/api/events", eventRoutes(pool, jwtSecret));
   app.use("/api/bookings", bookingsRoutes(pool, jwtSecret, send));

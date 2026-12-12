@@ -1,107 +1,32 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { request } from "./api.js";
-import { searchParams } from "./format.js";
+import { money } from "./format.js";
 import { BookingCard } from "./BookingCard.jsx";
-import { EventCard } from "./EventCard.jsx";
-import { Scene } from "./Scene.jsx";
+import { Scene } from "./ConcertScene.jsx";
+import { LineupCard, LineupFilters } from "./lineup/Lineup.jsx";
 
-const QUICK_CATEGORIES = [
-  { label: "All events", value: "" },
-  { label: "Concert", value: "concert" },
-  { label: "Theatre", value: "theatre" },
-  { label: "Conference", value: "conference" },
-  { label: "Sports", value: "sports" },
-];
-
-function Filters({ apply, activeCategory, onQuickCategory }) {
-  const formRef = useRef(null);
-
-  function selectCategory(value) {
-    if (formRef.current) {
-      const input = formRef.current.elements.namedItem("category");
-      if (input) input.value = value;
-      apply(searchParams(new FormData(formRef.current)));
+function groupBookings(items) {
+  const byEvent = new Map();
+  for (const item of items) {
+    const key = item.eventId || item.eventName;
+    if (!byEvent.has(key)) {
+      byEvent.set(key, {
+        eventId: item.eventId,
+        eventName: item.eventName,
+        venue: item.venue,
+        startsAt: item.startsAt,
+        bookings: [],
+      });
     }
-    onQuickCategory(value);
+    byEvent.get(key).bookings.push(item);
   }
-
-  return (
-    <>
-      <div className="category-bar" role="group" aria-label="Quick categories">
-        {QUICK_CATEGORIES.map((cat) => (
-          <button
-            key={cat.label}
-            type="button"
-            className={"chip" + (activeCategory.toLowerCase() === cat.value ? " active" : "")}
-            onClick={() => selectCategory(cat.value)}
-          >
-            {cat.label}
-          </button>
-        ))}
-      </div>
-      <form
-        ref={formRef}
-        className="filters"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const params = searchParams(new FormData(e.currentTarget));
-          onQuickCategory(params.get("category") || "");
-          apply(params);
-        }}
-      >
-        <label>
-          Event name
-          <input name="name" type="search" placeholder="Search events" />
-        </label>
-        <label>
-          Venue
-          <input name="venue" placeholder="Any venue" />
-        </label>
-        <label>
-          Category
-          <input name="category" placeholder="Any category" />
-        </label>
-        <details>
-          <summary>Dates and price</summary>
-          <div className="grid gap-3 mt-3">
-            <label>
-              From
-              <input type="date" name="dateFrom" />
-            </label>
-            <label>
-              Through
-              <input type="date" name="dateTo" />
-            </label>
-            <label>
-              Minimum ₹
-              <input type="number" min="0" step=".01" name="minPrice" />
-            </label>
-            <label>
-              Maximum ₹
-              <input type="number" min="0" step=".01" name="maxPrice" />
-            </label>
-          </div>
-        </details>
-        <button>Search</button>
-        <button
-          className="plain"
-          type="reset"
-          onClick={() => {
-            onQuickCategory("");
-            apply(new URLSearchParams());
-          }}
-        >
-          Clear
-        </button>
-      </form>
-    </>
-  );
+  return Array.from(byEvent.values());
 }
 
 export function Customer({ token, onExpired }) {
   const [view, setView] = useState("discover");
   const [query, setQuery] = useState("");
-  const [activeCategory, setActiveCategory] = useState("");
+  const [bookingFilter, setBookingFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
   const [snapshot, setSnapshot] = useState(null);
@@ -157,6 +82,7 @@ export function Customer({ token, onExpired }) {
     try {
       await request(path, { token, body });
       setView("bookings");
+      setBookingFilter("all");
       setNotice(success);
     } catch (err) {
       if (err.status === 401) onExpired();
@@ -171,6 +97,17 @@ export function Customer({ token, onExpired }) {
       setVersion((v) => v + 1);
     }
   }
+
+  const bookingGroups = !discover && data?.items ? groupBookings(data.items) : [];
+  const filteredGroups = bookingGroups.filter((group) => {
+    if (bookingFilter === "active") {
+      return group.bookings.some((b) => b.remainingTickets > 0 && b.status !== "cancelled");
+    }
+    if (bookingFilter === "cancelled") {
+      return group.bookings.some((b) => b.status === "cancelled" || b.cancelledTickets > 0);
+    }
+    return true;
+  });
 
   return (
     <section>
@@ -189,24 +126,75 @@ export function Customer({ token, onExpired }) {
       <div className="vista">
         <div className="vista-copy">
           <h1>{discover ? "Upcoming events" : "My Bookings"}</h1>
-          <p className="vista-subtitle">
-            {discover
-              ? "Concerts, theatre, conferences, and live arenas with real-time availability."
-              : "Your confirmed passes, purchase totals, and eligible cancellations."}
-          </p>
+          {discover && page === 1 && data?.items?.length > 0 && (
+            <p className="rang-next">
+              Next up · {data.items[0].name} · {data.items[0].venue}
+            </p>
+          )}
+          {!discover && <p>Your tickets, festival passes, and cancellation details.</p>}
         </div>
         <Scene compact />
       </div>
       {discover && (
-        <Filters
-          activeCategory={activeCategory}
-          onQuickCategory={setActiveCategory}
+        <LineupFilters
+          query={query}
           apply={(params) => {
             setQuery(params.toString());
             setPage(1);
             setNotice("");
           }}
         />
+      )}
+      {!discover && data && data.items.length > 0 && (
+        <div className="booking-toolbar">
+          <div className="booking-stats">
+            <span className="booking-stat">
+              <strong>{bookingGroups.length}</strong> event{bookingGroups.length === 1 ? "" : "s"}
+            </span>
+            <span className="booking-stat">
+              <strong>
+                {data.items.reduce((sum, b) => sum + (b.remainingTickets || 0), 0)}
+              </strong>{" "}
+              valid ticket
+              {data.items.reduce((sum, b) => sum + (b.remainingTickets || 0), 0) === 1 ? "" : "s"}
+            </span>
+            {data.items.some((b) => b.remainingTickets > 0 && b.status !== "cancelled") && (
+              <span className="booking-stat">
+                <strong>
+                  {money(
+                    data.items
+                      .filter((b) => b.remainingTickets > 0 && b.status !== "cancelled")
+                      .reduce(
+                        (sum, b) =>
+                          sum +
+                          (b.unitPriceMinor != null
+                            ? BigInt(b.remainingTickets) * BigInt(b.unitPriceMinor)
+                            : BigInt(b.totalPriceMinor)),
+                        0n
+                      )
+                  )}
+                </strong>{" "}
+                active value
+              </span>
+            )}
+          </div>
+          <div className="gig-genres" role="group" aria-label="Filter bookings">
+            {[
+              ["all", "All passes"],
+              ["active", "Active"],
+              ["cancelled", "Cancelled"],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={bookingFilter === key}
+                onClick={() => setBookingFilter(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
       {notice && (
         <p role="status" className="notice">
@@ -231,41 +219,44 @@ export function Customer({ token, onExpired }) {
         </div>
       ) : (
         <>
-          {data.items.length === 0 && (
+          {data.items.length === 0 ? (
             <p>
               {discover
                 ? "No upcoming events match this search."
                 : "Your booked tickets will appear here."}
             </p>
+          ) : (
+            !discover &&
+            filteredGroups.length === 0 && <p>No bookings match this filter.</p>
           )}
           <div className="ticket-grid">
-            {data.items.map((item, idx) =>
-              discover ? (
-                <EventCard
-                  key={item.id}
-                  item={item}
-                  index={idx}
-                  pending={pending}
-                  buy={(id, tickets) =>
-                    change("/events/" + id + "/book", { tickets }, "Booking confirmed.")
-                  }
-                />
-              ) : (
-                <BookingCard
-                  key={item.id}
-                  item={item}
-                  index={idx}
-                  token={token}
-                  localDemo={data.localDelivery}
-                  onExpired={onExpired}
-                  settle={idx === 0 && notice === "Booking confirmed."}
-                  onComplete={(msg) => {
-                    setNotice(msg);
-                    setVersion((v) => v + 1);
-                  }}
-                />
-              )
-            )}
+            {discover
+              ? data.items.map((item, idx) => (
+                  <LineupCard
+                    key={item.id}
+                    item={item}
+                    index={idx}
+                    pending={pending}
+                    buy={(id, tickets) =>
+                      change("/events/" + id + "/book", { tickets }, "Booking confirmed.")
+                    }
+                  />
+                ))
+              : filteredGroups.map((group, idx) => (
+                  <BookingCard
+                    key={group.eventId || group.eventName}
+                    group={group}
+                    index={idx}
+                    token={token}
+                    localDemo={data.localDelivery}
+                    onExpired={onExpired}
+                    settle={idx === 0 && notice === "Booking confirmed."}
+                    onComplete={(msg) => {
+                      setNotice(msg);
+                      setVersion((v) => v + 1);
+                    }}
+                  />
+                ))}
           </div>
           {discover && (page > 1 || data.total > data.pageSize) && (
             <footer className="pagination-footer">

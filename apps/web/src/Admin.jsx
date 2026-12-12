@@ -2,8 +2,6 @@ import React, { useEffect, useState } from "react";
 import { request } from "./api.js";
 import { dateTime, money } from "./format.js";
 import { HoloCard } from "./HoloCard.jsx";
-import { Scene } from "./Scene.jsx";
-
 function localTime(value) {
   if (!value) return "";
   const d = new Date(value);
@@ -125,7 +123,7 @@ export function Admin({ token, onExpired }) {
             Publish upcoming programmes, adjust ticket pricing, and add seat inventory.
           </p>
         </div>
-        <Scene compact />
+        
       </div>
       {notice && (
         <p className="notice" role="status">
