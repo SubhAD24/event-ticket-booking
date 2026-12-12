@@ -17,7 +17,7 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
     setError("");
     try {
       if (!verified) {
-        const { booking } = await request(base, {token, method:"POST"});
+        const { booking } = await request(base, {token, method:"POST", body:{}});
         complete(booking.cancelledNow + " ticket(s) cancelled.");
       } else if (challenge) {
         const { booking } = await request(base, {
@@ -98,14 +98,16 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
         <>
           <label>
             Tickets to cancel
-            <input
-              type="number"
-              min="1"
-              max={item.remainingTickets}
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              required
-            />
+            {item.remainingTickets <= 100 ? (
+              <select value={quantity} onChange={e => setQuantity(e.target.value)}>
+                {Array.from({length:item.remainingTickets}, (_, i) => (
+                  <option key={i+1} value={i+1}>{i+1}</option>
+                ))}
+              </select>
+            ) : (
+              <input type="number" min="1" max={item.remainingTickets} value={quantity}
+                onChange={e => setQuantity(e.target.value)} required />
+            )}
           </label>
           <small>
             {valid

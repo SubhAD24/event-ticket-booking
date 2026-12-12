@@ -9,6 +9,7 @@ if (env.NODE_ENV === "production" || !local || !["/tickets_demo", "/tickets_test
   throw new Error("Reviewer startup requires a local tickets_demo or tickets_test database in development.");
 }
 env.REVIEWER_ADMIN_SIGNUP = "1";
+env.VERIFIED_CANCELLATION ??= "1";
 env.OTP_MODE = "local";
 env.JWT_SECRET ||= randomBytes(32).toString("hex");
 await import("./apps/api/src/server.ts");
