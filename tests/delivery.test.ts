@@ -33,28 +33,11 @@ test("local mode writes OTP code to outbox without calling network", async () =>
   }
 });
 
-test("live mode defaults to free Textbelt SMS when no provider credentials are set", async () => {
-  let seenUrl = "";
-  let seenBody: Record<string, unknown> | null = null;
-  const send = createDeliver({ OTP_MODE: "live" }, async (url, init) => {
-    seenUrl = String(url);
-    seenBody = JSON.parse(String(init?.body ?? "{}"));
-    return new Response(JSON.stringify({ success: true, textId: "1" }), { status: 200 });
-  });
-  await send(sampleSms);
-  assert.equal(seenUrl, "https://textbelt.com/text");
-  assert.equal(seenBody?.phone, "+919876543210");
-  assert.equal(seenBody?.key, "textbelt");
-  assert.match(String(seenBody?.message), /482910/);
-});
-
-test("Textbelt rejection (success: false) throws delivery error", async () => {
-  const send = createDeliver({ OTP_MODE: "live", SMS_PROVIDER: "textbelt" }, async () => {
-    return new Response(JSON.stringify({ success: false, error: "Only one test text message is allowed per day" }), {
-      status: 200,
-    });
-  });
-  await assert.rejects(() => send(sampleSms), /Message delivery unavailable/);
+test("unconfigured live SMS fails before sending any request", async () => {
+  let calls = 0;
+  const send = createDeliver({OTP_MODE:"live"}, async () => { calls++; return new Response(); });
+  await assert.rejects(send(sampleSms), /SMS delivery unavailable/);
+  assert.equal(calls, 0);
 });
 
 test("ntfy topic sends SMS OTP push notification to ntfy.sh", async () => {

@@ -47,7 +47,7 @@ Canonicalise email by trimming surrounding whitespace and lowercasing. Trim even
 
 ## Authentication and baseline configuration
 
-Hash passwords with Argon2id, using a fresh library-generated salt and an initial profile of 19 MiB memory, two iterations and one lane. Issue a one-hour HS256 JWT, pin the verification algorithm, validate expiry, issuer and audience, and obtain the signing secret from the environment (at least 32 random bytes). Keep the bearer token in browser memory. Reloading or expiry requires login again. This trades session persistence for simpler handling; active-page XSS can still act as the user.
+Hash passwords with Argon2id, using a fresh library-generated salt and an initial profile of 19 MiB memory, two iterations and one lane. Issue a one-hour HS256 JWT, pin the verification algorithm, validate expiry, issuer and audience, and obtain the signing secret from the environment (at least 32 random bytes). The implemented portals keep the bearer token in localStorage under separate customer and admin keys. Reloading restores an unexpired session. Same-origin scripts can access the token. Sign-out removes it.
 
 Use Helmet, restrict CORS to the configured frontend origin, apply express-rate-limit to registration and login, and return 429 when limited. Validate env with Zod at startup, including database URL, frontend origin, signing configuration and pool settings. Redact credentials and authorization headers from logs. A process-local rate limiter suits the initial single API instance; coordinate limits before scaling replicas.
 

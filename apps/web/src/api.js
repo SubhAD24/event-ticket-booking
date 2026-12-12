@@ -8,6 +8,7 @@ export async function request(path, { token, body, signal, method } = {}) {
   if (!response.ok) {
     const error = new Error(data.error?.message || "The API could not complete this request.");
     error.status = response.status;
+    error.code = data.error?.code;
     throw error;
   }
   return data;

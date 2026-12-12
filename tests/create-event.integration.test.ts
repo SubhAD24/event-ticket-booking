@@ -34,7 +34,7 @@ function post(path: string, data: object, token?: string) {
   });
 }
 beforeAll(async () => {
-  server = createApp(pool, randomBytes(32), async m=>{codes.set(m.id,m.code);}).listen(0, "127.0.0.1");
+  server = createApp(pool, randomBytes(32), async m=>{codes.set(m.id,m.code);}, true).listen(0, "127.0.0.1");
   await once(server, "listening");
   base = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
   const hash = await hashPassword(password);
@@ -279,6 +279,9 @@ test("partial cancellation requires a fresh code and restores only the selected 
     expect((await post(path,proof,customer)).status).toBe(400);
     expect((await (await history(customer)).json()).items[0]).toMatchObject({remainingTickets:1,cancelledTickets:1,cancellable:true});
     expect((await pool.query("SELECT seats_available FROM events WHERE id=$1",[event])).rows[0].seats_available).toBe(2);
+    const full = await post(path,{},customer);
+    expect((await full.json()).booking).toMatchObject({status:"cancelled",cancelledNow:1,remainingTickets:0});
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1",[event])).rows[0].seats_available).toBe(3);
   });
 });
 
@@ -295,4 +298,131 @@ test("five wrong codes or an expired code leave inventory and tickets unchanged"
     expect((await post(path,newProof,customer)).status).toBe(400);
     expect((await pool.query("SELECT seats_available FROM events WHERE id=$1",[event])).rows[0].seats_available).toBe(1);
   });
+});
+
+test("bare owner POST cancels the entire booking exactly once without a code", async () => {
+  await withBookingEvent(1, async eventId => {
+    const id = await purchaseTwo(eventId);
+    const cancel = () => fetch(base + "/api/bookings/" + id + "/cancel", {
+      method: "POST", headers: { authorization: "Bearer " + customer }
+    });
+    const replies = await Promise.all([cancel(), cancel()]);
+    expect(replies.map(r => r.status).sort()).toEqual([200, 409]);
+    expect((await replies.find(r => r.ok)!.json()).booking).toMatchObject({
+      id, status: "cancelled", cancelledNow: 2, remainingTickets: 0
+    });
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1", [eventId])).rows[0].seats_available).toBe(3);
+  });
+});
+
+test("malformed verification or quantity alone cannot trigger full cancellation", async () => {
+  await withBookingEvent(1, async eventId => {
+    const id = await purchaseTwo(eventId);
+    for (const body of [{quantity: 1}, {code: "123456"}, []]) {
+      expect((await post("/api/bookings/" + id + "/cancel", body, customer)).status).toBe(400);
+    }
+    expect((await (await history(customer)).json()).items[0]).toMatchObject({id, remainingTickets: 2});
+  });
+});
+
+test("fifty concurrent requests reserve ten seats exactly once each", async () => {
+  await withBookingEvent(1, async id => {
+    await pool.query("UPDATE events SET seats_available=10 WHERE id=$1", [id]);
+    const replies = await Promise.all(Array.from({ length: 50 }, () => post("/api/events/" + id + "/book", {tickets: 1}, customer)));
+    expect(replies.filter(r => r.status === 201)).toHaveLength(10);
+    expect(replies.filter(r => r.status === 409)).toHaveLength(40);
+    const { rows } = await pool.query("SELECT seats_available, (SELECT count(*)::int FROM bookings WHERE event_id=$1) AS booked FROM events WHERE id=$1", [id]);
+    expect(rows[0]).toEqual({seats_available:0, booked:10});
+  });
+});
+
+test("archive and booking serialize on the event", async () => {
+  await withBookingEvent(1, async id => {
+    const [archive, purchase] = await Promise.all([manage(id,"DELETE",admin),post("/api/events/"+id+"/book",{tickets:1},customer)]);
+    expect([[204,404],[409,201]]).toContainEqual([archive.status,purchase.status]);
+    const {rows} = await pool.query("SELECT archived_at IS NOT NULL AS archived, seats_available FROM events WHERE id=$1",[id]);
+    expect(rows[0]).toEqual({archived:archive.status===204,seats_available:purchase.status===201?2:3});
+  });
+});
+
+test("a price change from 500 to 700 rupees preserves both purchase snapshots", async () => {
+  await withBookingEvent(1, async id => {
+    for (const price of [50000,70000]) {
+      expect((await manage(id,"PUT",admin,{ticketPriceMinor:price})).status).toBe(204);
+      expect((await post("/api/events/"+id+"/book",{tickets:1},customer)).status).toBe(201);
+    }
+    const {rows} = await pool.query("SELECT unit_price_minor,total_price_minor FROM bookings WHERE event_id=$1 ORDER BY unit_price_minor",[id]);
+    expect(rows).toEqual([{unit_price_minor:50000,total_price_minor:"50000"},{unit_price_minor:70000,total_price_minor:"70000"}]);
+  });
+});
+
+test("unknown routes and invalid booking IDs return traceable JSON",async()=>{
+  for(const [path,status] of [["/api/no-such-route",404],["/api/bookings/invalid/cancel",400]] as const){
+    const response=await post(path,{},customer);
+    expect(response.status).toBe(status);
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect((await response.json()).error).toMatchObject({code:expect.any(String),message:expect.any(String),requestId:expect.any(String)});
+  }
+});
+
+test("empty filters and IST calendar dates are accepted",async()=>{
+  const res=await getCatalogue("/api/events/search",{name:"",page:"",category:" ",dateFrom:"2026-12-15",dateTo:"2026-12-15"},customer);
+  expect(res.status).toBe(200);
+  expect((await getCatalogue("/api/events/search",{dateFrom:"2026-02-30"},customer)).status).toBe(400);
+});
+
+test.each(["55P03","57014"])("maps database cancellation %s to a traceable retryable response",async code=>{
+  const {vi}=await import("vitest");
+  const query=vi.spyOn(pool,"query").mockRejectedValueOnce(Object.assign(new Error("database cancelled operation"),{code}));
+  try {
+    const response=await history(customer);
+    expect(response.status).toBe(503);
+    expect(response.headers.get("retry-after")).toBe("1");
+    expect((await response.json()).error).toMatchObject({code:"DATABASE_BUSY",requestId:expect.any(String)});
+  } finally {query.mockRestore();}
+});
+
+test("a pool can serve the next query after an idle-client error notification",async()=>{
+  const {createPool}=await import("../apps/api/src/db/pool.ts");
+  const isolated=createPool(url!);
+  try {
+    isolated.emit("error",new Error("simulated idle disconnect"));
+    expect((await isolated.query("SELECT 1 AS value")).rows[0].value).toBe(1);
+  }finally{await isolated.end();}
+});
+
+test("a waiting purchase returns 503 and leaves inventory untouched",async()=>{
+  await withBookingEvent(1,async id=>{
+    const holder=await pool.connect();
+    try{
+      await holder.query("BEGIN");
+      await holder.query("SELECT id FROM events WHERE id=$1 FOR UPDATE",[id]);
+      const response=await post("/api/events/"+id+"/book",{tickets:1},customer);
+      expect(response.status).toBe(503);
+      expect((await response.json()).error.code).toBe("DATABASE_BUSY");
+    }finally{await holder.query("ROLLBACK");holder.release();}
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1",[id])).rows[0].seats_available).toBe(3);
+  });
+},10000);
+
+test("catalogue capacity includes occupied seats after a purchase",async()=>{
+  await withBookingEvent(1,async id=>{
+    await purchaseTwo(id);
+    const r=await getCatalogue("/api/events/search",{name:"Ticket demo"},customer);
+    expect((await r.json()).items.find(item=>item.id===id)).toMatchObject({capacity:3,seatsAvailable:1});
+  });
+});
+
+test("recovery throttling leaves the registration quota available",async()=>{
+  let limited=false;
+  for(let i=0;i<11;i++){
+    const response=await post("/api/auth/forgot-password",{email:"absent@example.test"});
+    if(response.status===429){
+      expect((await response.json()).error).toMatchObject({code:"RATE_LIMITED",requestId:expect.any(String)});
+      limited=true;break;
+    }
+    expect(response.status).toBe(202);
+  }
+  expect(limited).toBe(true);
+  expect((await post("/api/auth/register",{})).status).toBe(400);
 });

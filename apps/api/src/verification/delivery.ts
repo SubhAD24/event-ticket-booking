@@ -6,15 +6,16 @@ export type Delivery = (message: Message) => Promise<void>;
 type FetchFn = typeof fetch;
 type Env = Record<string, string | undefined>;
 
-function resolveSmsProvider(env: Env): "twilio" | "ntfy" | "webhook" | "textbelt" {
+function resolveSmsProvider(env: Env): "twilio" | "ntfy" | "webhook" {
   const explicit = env.SMS_PROVIDER?.toLowerCase();
-  if (explicit === "twilio" || explicit === "ntfy" || explicit === "webhook" || explicit === "textbelt") {
+  if (explicit === "twilio" || explicit === "ntfy" || explicit === "webhook") {
     return explicit;
   }
+  if (explicit) throw new Error("Unsupported SMS provider");
   if (env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN && env.TWILIO_FROM) return "twilio";
   if (env.NTFY_TOPIC) return "ntfy";
   if (env.SMS_WEBHOOK_URL) return "webhook";
-  return "textbelt";
+  throw new Error("SMS delivery unavailable");
 }
 
 async function sendSms(env: Env, fetchFn: FetchFn, msg: Message, text: string): Promise<void> {
@@ -66,19 +67,10 @@ async function sendSms(env: Env, fetchFn: FetchFn, msg: Message, text: string): 
     return;
   }
 
-  // Zero-credential free fallback via Textbelt (1 free test SMS/day per IP, or paid key via TEXTBELT_KEY).
-  const response = await fetchFn("https://textbelt.com/text", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ phone: msg.to, message: text, key: env.TEXTBELT_KEY || "textbelt" }),
-    signal,
-  });
-  if (!response.ok) throw new Error("Message delivery unavailable");
-  const result = (await response.json().catch(() => ({}))) as { success?: boolean };
-  if (!result.success) throw new Error("Message delivery unavailable");
+
 }
 
-/** Creates an OTP delivery handler supporting local outbox mode and free/live SMS providers. */
+/** Creates an OTP delivery handler supporting local outbox mode and configured SMS providers. */
 export function createDeliver(
   env: Env = process.env,
   fetchFn: FetchFn = fetch,

@@ -23,6 +23,7 @@ export function BookingCard({
   group,
   token,
   localDemo,
+  verifiedCancellation,
   onExpired,
   onComplete,
   settle = false,
@@ -52,7 +53,7 @@ export function BookingCard({
       >
         <div className="gig-photo">
           {src && <img src={src} alt="" loading="lazy" decoding="async" width="512" height="512" />}
-          <div className="booking-top-badges">
+          <div className="booking-top-badges absolute inset-x-3.5 top-3.5 z-2 flex items-center justify-between gap-2">
             <span className={"status-badge " + status.badgeClass}>{status.label}</span>
             <span className="booking-pass-pill">
               {b.remainingTickets > 0 ? `${b.remainingTickets} valid` : "Cancelled"}
@@ -81,7 +82,7 @@ export function BookingCard({
               style={{ width: pct + "%" }}
             />
           </div>
-          <div className="booking-pass-note">
+          <div className="booking-pass-note flex items-center justify-between gap-2">
             <span>{b.remainingTickets > 0 ? "Digital entry pass ready" : "Booking cancelled"}</span>
             <strong>{b.remainingTickets > 0 ? `${b.remainingTickets} of ${b.tickets} valid` : "0 valid"}</strong>
           </div>
@@ -89,7 +90,7 @@ export function BookingCard({
         {b.cancellable && (
           <div className="booking-stub">
             <Cancellation
-              localDemo={localDemo}
+              localDemo={localDemo} verifiedCancellation={verifiedCancellation}
               item={b}
               token={token}
               onExpired={onExpired}
@@ -128,7 +129,7 @@ export function BookingCard({
     >
       <div className="gig-photo">
         {src && <img src={src} alt="" loading="lazy" decoding="async" width="512" height="512" />}
-        <div className="booking-top-badges">
+        <div className="booking-top-badges absolute inset-x-3.5 top-3.5 z-2 flex items-center justify-between gap-2">
           <span className={"status-badge " + overallBadge}>{overallLabel}</span>
           <span className="booking-pass-pill">
             {hasActive
@@ -170,7 +171,7 @@ export function BookingCard({
                   </div>
                   {b.cancellable && (
                     <Cancellation
-                      localDemo={localDemo}
+                      localDemo={localDemo} verifiedCancellation={verifiedCancellation}
                       item={b}
                       token={token}
                       onExpired={onExpired}

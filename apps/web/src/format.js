@@ -9,13 +9,10 @@ export function searchParams(form) {
     const value = raw.trim();
     if (!value) continue;
     if (key === "minPrice" || key === "maxPrice") query.set(key, String(Math.round(Number(value) * 100)));
-    else if (key === "dateFrom" || key === "dateTo") {
-      const [year, month, day] = value.split("-").map(Number);
-      query.set(key, new Date(year, month - 1, day + Number(key === "dateTo")).toISOString());
-    } else query.set(key, value);
+    else query.set(key, value);
   }
   return query;
 }
 export const dateTime = value => new Date(value).toLocaleString("en-IN", {
-  day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short",
+  day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata", timeZoneName: "short",
 });

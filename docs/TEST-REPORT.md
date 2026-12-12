@@ -1,24 +1,32 @@
-# Test report
+# Assessment verification
 
-## Verified ticket changes, 11 December 2026
+| Suite | Passing tests |
+|---|---:|
+| API unit and delivery adapter | 11 |
+| Frontend formatting and filters | 2 |
+| HTTP and PostgreSQL integration | 39 |
+| Chromium browser journeys | 3 |
+| **Total** | **55** |
 
-The updated frontend built successfully with Vite. Four API unit tests, two frontend unit tests, 26 HTTP/PostgreSQL tests and two Chromium journeys passed (34 total). The integration run used an isolated PostgreSQL 19 instance, Node 24 and Vitest 3.2.7. Browser tests used a local outbox with the application and API running. One journey books and cancels two tickets. The other resets a password on a mobile viewport, signs in, and checks horizontal overflow. One-ticket partial cancellation, OTP replay, expiry, five failed guesses, and restoration of exactly one seat were exercised at the integration layer. SMS carrier delivery, real email delivery and frame-rate benchmarks remain unverified.
+The production frontend build passed. The Chromium journeys cover customer booking and full cancellation, mobile password recovery, and organiser access and event management. Their captured screens appear in the README. See the [HTML browser report](test-report/verified-tickets/index.html).
 
-## Earlier Windows baseline
+## Backend coverage
 
-Results below combine separate observed runs before the verified ticket changes.
+Run `npm run coverage` with the migrated test database and test environment from the README. Vitest 5.1.2 measured the HTTP/database integration suite against `apps/api/src/**/*.ts` with V8. Standalone Node unit tests, browser tests and React source are outside this coverage measurement.
 
-| Suite | Command | Observed result |
-|---|---|---|
-| Booking and password unit tests | npm test | 4 passed in the development workspace |
-| UI formatting and filter unit tests | npm --prefix apps/web test | 2 passed in the development workspace |
-| HTTP and PostgreSQL integration | npm run test:db | 23 passed across 3 files on Windows; 2.87 seconds |
-| Chromium customer journey | npm --prefix tests/browser test | 1 passed on Windows; 2.0 seconds |
+| Metric | Covered / measured | Percentage |
+|---|---:|---:|
+| Lines | 369 / 513 | 71.92% |
+| Branches | 191 / 342 | 55.84% |
+| Functions | 74 / 95 | 77.89% |
+| Statements | 388 / 567 | 68.43% |
 
-The Windows runs used Node.js 24.14.1, PostgreSQL 16 in Docker and Vitest 5.1.2 for integration. The integration count comprises 17 event and booking cases, 5 registration/login cases and 1 last-seat race. Cases exercise duplicate event codes, customer and admin permissions, search, price snapshots, inventory restoration, and archival with active tickets.
+## Regression evidence
 
-Chromium registered a fresh customer, booked two tickets for ₹500, verified the remaining inventory fell from five to three, cancelled and verified five seats were available again. The test attached screenshots to its [HTML report](test-report/browser/index.html).
+- Fifty simultaneous one-seat purchases against ten seats yielded ten successes, forty conflicts and zero seats left.
+- Concurrent archive and purchase requests produced a valid serial outcome. A price edit through the admin API kept the first buyer’s ₹500 snapshot and charged the second buyer ₹700.
+- An actual event row lock exceeded the three-second lock timeout. The HTTP response was 503 with the expected error code and inventory was intact. Separate tests injected both database timeout codes and verified the request ID and Retry-After header.
+- The idle-connection regression exercised the pool error listener and then executed a real query. A database service restart was outside this check.
+- Concurrent bare owner cancellations restored seats once. Malformed verification payloads, another user’s booking, expired codes and partial cancellation are also covered.
 
-The last-seat race verifies a correctness rule. Capacity under sustained load, cross-browser compatibility and automated accessibility coverage were not measured in these runs.
-
-Windows verification — 11 December 2026, commit bcab5b8. Across separate runs, 42 distinct tests passed: 4 inventory and password tests, 2 frontend tests, 26 PostgreSQL integration tests, 8 delivery tests, and 2 Chromium browser tests. The production frontend build passed. The browser tests verified booking, cancellation with an on-screen demo code, seat restoration, and password recovery. SMS provider responses were simulated. Actual handset delivery remains unverified.
+Verification used Node 24.24.0, PostgreSQL 16.16, node-pg-migrate 9.0.1 and Chromium on Linux. SMS and email provider responses were simulated. Manual keyboard and assistive-technology testing remain outstanding.
