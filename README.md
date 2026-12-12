@@ -38,6 +38,22 @@ npm --prefix apps/web run dev
 
 Open http://127.0.0.1:5173 for customer registration or http://127.0.0.1:5173/admin to create a local reviewer admin using a fresh email and a 12–128 character password. The launcher enables local delivery and reviewer registration for a loopback demo database. Public deployments use invitation-based admin registration. Each portal holds its bearer token in localStorage under a separate key, restores it on reload and removes it on sign-out. The API verifies the token and session version.
 
+## Cloud deployment (Vercel)
+
+[vercel.json](vercel.json) and [api/index.ts](api/index.ts) deploy the Vite frontend (`apps/web/dist`) and Express API (`/api/*`) together on a single origin with SPA routing for `/events` and `/admin`.
+
+1. Connect `SubhAD24/event-ticket-booking` in Vercel (Node.js `24.x`, framework `Vite`).
+2. Attach a hosted PostgreSQL database (for example Neon or Supabase) so `DATABASE_URL` is configured, and set `JWT_SECRET` (64 hex characters).
+3. Run database migrations and seed events once against your hosted PostgreSQL URL:
+
+```powershell
+$env:DATABASE_URL = "<your-hosted-postgres-url>"
+npm run migrate
+node db/seed-demo.ts
+node db/seed-concerts.ts
+node db/seed-lineup.ts
+```
+
 ## Password recovery and ticket cancellation
 
 On the sign-in screen choose **Forgot password?**. Enter your registered email, then enter the six-digit email code and a new password. Successful recovery expires existing sign-ins.
