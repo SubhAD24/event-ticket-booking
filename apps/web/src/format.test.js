@@ -14,5 +14,5 @@ test("converts user-facing rupees and includes the entire end date", () => {
   const query = searchParams(form);
   assert.equal(query.get("name"), "Jazz");
   assert.equal(query.get("maxPrice"), "25005");
-  assert.equal(query.get("dateTo"), new Date(2026, 11, 13).toISOString());
+  assert.equal(query.get("dateTo"), "2026-12-12");
 });

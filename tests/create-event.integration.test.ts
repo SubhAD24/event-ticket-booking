@@ -324,3 +324,49 @@ test("malformed verification or quantity alone cannot trigger full cancellation"
     expect((await (await history(customer)).json()).items[0]).toMatchObject({id, remainingTickets: 2});
   });
 });
+
+test("fifty concurrent requests reserve ten seats exactly once each", async () => {
+  await withBookingEvent(1, async id => {
+    await pool.query("UPDATE events SET seats_available=10 WHERE id=$1", [id]);
+    const replies = await Promise.all(Array.from({ length: 50 }, () => post("/api/events/" + id + "/book", {tickets: 1}, customer)));
+    expect(replies.filter(r => r.status === 201)).toHaveLength(10);
+    expect(replies.filter(r => r.status === 409)).toHaveLength(40);
+    const { rows } = await pool.query("SELECT seats_available, (SELECT count(*)::int FROM bookings WHERE event_id=$1) AS booked FROM events WHERE id=$1", [id]);
+    expect(rows[0]).toEqual({seats_available:0, booked:10});
+  });
+});
+
+test("archive and booking serialize on the event", async () => {
+  await withBookingEvent(1, async id => {
+    const [archive, purchase] = await Promise.all([manage(id,"DELETE",admin),post("/api/events/"+id+"/book",{tickets:1},customer)]);
+    expect([[204,404],[409,201]]).toContainEqual([archive.status,purchase.status]);
+    const {rows} = await pool.query("SELECT archived_at IS NOT NULL AS archived, seats_available FROM events WHERE id=$1",[id]);
+    expect(rows[0]).toEqual({archived:archive.status===204,seats_available:purchase.status===201?2:3});
+  });
+});
+
+test("a price change from 500 to 700 rupees preserves both purchase snapshots", async () => {
+  await withBookingEvent(1, async id => {
+    for (const price of [50000,70000]) {
+      expect((await manage(id,"PUT",admin,{ticketPriceMinor:price})).status).toBe(204);
+      expect((await post("/api/events/"+id+"/book",{tickets:1},customer)).status).toBe(201);
+    }
+    const {rows} = await pool.query("SELECT unit_price_minor,total_price_minor FROM bookings WHERE event_id=$1 ORDER BY unit_price_minor",[id]);
+    expect(rows).toEqual([{unit_price_minor:50000,total_price_minor:"50000"},{unit_price_minor:70000,total_price_minor:"70000"}]);
+  });
+});
+
+test("unknown routes and invalid booking IDs return traceable JSON",async()=>{
+  for(const [path,status] of [["/api/no-such-route",404],["/api/bookings/invalid/cancel",400]] as const){
+    const response=await post(path,{},customer);
+    expect(response.status).toBe(status);
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect((await response.json()).error).toMatchObject({code:expect.any(String),message:expect.any(String),requestId:expect.any(String)});
+  }
+});
+
+test("empty filters and IST calendar dates are accepted",async()=>{
+  const res=await getCatalogue("/api/events/search",{name:"",page:"",category:" ",dateFrom:"2026-12-15",dateTo:"2026-12-15"},customer);
+  expect(res.status).toBe(200);
+  expect((await getCatalogue("/api/events/search",{dateFrom:"2026-02-30"},customer)).status).toBe(400);
+});
