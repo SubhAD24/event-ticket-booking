@@ -1,3 +1,5 @@
+import { AdminEntrance } from "./entrance/AdminEntrance.jsx";
+import { Backstage } from "./backstage/Backstage.jsx";
 import React, { useEffect, useState } from "react";
 import { request } from "./api.js";
 import "./portal.css";
@@ -7,12 +9,51 @@ import { Recovery } from "./Recovery.jsx";
 import { Scene } from "./ConcertScene.jsx";
 import { StaffSignup, StaffInvite } from "./StaffAccounts.jsx";
 
-function roleOf(token) {
+function parseToken(token) {
   try {
-    const part = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    return JSON.parse(atob(part)).role;
+    const rawPart = token.split(".")[1];
+    if (!rawPart) return null;
+    const b64 = rawPart.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+    return JSON.parse(atob(padded));
   } catch {
     return null;
+  }
+}
+
+function roleOf(token) {
+  return parseToken(token)?.role ?? null;
+}
+
+function storageKey(isStaff) {
+  return isStaff ? "ticketdesk.admin.token" : "ticketdesk.customer.token";
+}
+
+function readStoredToken(isStaff) {
+  try {
+    const raw = window.localStorage.getItem(storageKey(isStaff));
+    if (!raw) return "";
+    const payload = parseToken(raw);
+    if (!payload) return isStaff ? "" : raw;
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) {
+      window.localStorage.removeItem(storageKey(isStaff));
+      return "";
+    }
+    if (isStaff && payload.role !== "admin") {
+      return "";
+    }
+    return raw;
+  } catch {
+    return "";
+  }
+}
+
+function writeStoredToken(isStaff, value) {
+  try {
+    if (value) window.localStorage.setItem(storageKey(isStaff), value);
+    else window.localStorage.removeItem(storageKey(isStaff));
+  } catch {
+    // Ignore storage quota or privacy-mode errors
   }
 }
 
@@ -113,15 +154,21 @@ function StaffLogin({ onLogin }) {
 }
 
 export function Portal({ SignIn, Admin, Customer }) {
-  const [token, setToken] = useState("");
   const [staff, setStaff] = useState(() => /^\/admin(?:\/|$)/.test(window.location.pathname));
+  const [token, setToken] = useState(() =>
+    readStoredToken(/^\/admin(?:\/|$)/.test(window.location.pathname))
+  );
 
   useEffect(() => {
     document.title = staff ? "Ticket Desk · Admin Console" : "Ticket Desk · Live Events";
   }, [staff]);
 
   useEffect(() => {
-    const onPop = () => setStaff(/^\/admin(?:\/|$)/.test(window.location.pathname));
+    const onPop = () => {
+      const nextStaff = /^\/admin(?:\/|$)/.test(window.location.pathname);
+      setStaff(nextStaff);
+      setToken(readStoredToken(nextStaff));
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -129,17 +176,25 @@ export function Portal({ SignIn, Admin, Customer }) {
   function loginCustomer(accessToken) {
     // Customer portal always stays in customer view so customer sign-in never switches into admin.
     window.history.replaceState(null, "", "/events");
+    writeStoredToken(false, accessToken);
     setStaff(false);
     setToken(accessToken);
   }
 
   function loginStaff(accessToken) {
     window.history.replaceState(null, "", "/admin");
+    writeStoredToken(true, accessToken);
     setStaff(true);
     setToken(accessToken);
   }
 
   function logout() {
+    writeStoredToken(staff, "");
+    try {
+      if (!staff) window.sessionStorage.removeItem("ticketdesk.customer.view");
+    } catch {
+      // Ignore storage errors
+    }
     setToken("");
     window.history.replaceState(null, "", staff ? "/admin" : "/");
   }
@@ -164,12 +219,9 @@ export function Portal({ SignIn, Admin, Customer }) {
           </div>
         </header>
         {token ? (
-          <>
-            <StaffInvite token={token} onExpired={logout} />
-            <Admin token={token} onExpired={logout} />
-          </>
+          <Backstage team={<StaffInvite token={token} onExpired={logout} />}><Admin token={token} onExpired={logout} /></Backstage>
         ) : (
-          <StaffLogin onLogin={loginStaff} />
+          <AdminEntrance><StaffLogin onLogin={loginStaff} /></AdminEntrance>
         )}
       </main>
     );

@@ -1,0 +1,75 @@
+.studio{--paper:#fff2d6;--gold:#ffc16b;--mint:#a1e7c9;--stroke:#704c65;color:var(--paper)}
+#bs-management .studio-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 16px;flex-wrap:wrap}
+#bs-management .studio h1{font:800 clamp(2rem,4vw,3.5rem)/1 system-ui;letter-spacing:-.065em;color:var(--paper);margin:0}
+#bs-management .studio-heading p{margin:.4em 0 0;color:#dcbfd5}
+
+.studio-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 22px;padding:12px 16px;border-radius:16px;background:linear-gradient(125deg,#331e33,#241726);border:1px solid #6b475d;box-shadow:0 12px 28px rgba(10,3,15,.3)}
+.studio-metrics{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.studio-metric{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#1e1120;border:1px solid #6c495f;color:#f5deea;font-size:.82rem;font-weight:650;font-variant-numeric:tabular-nums}
+.studio-metric strong{color:#ffc571}
+.studio-metric.warn{border-color:#ff9a76;background:#351822;color:#ffd4bf}
+.studio-metric.warn strong{color:#ff9a76}
+.studio-search{flex:1 1 230px;max-width:340px;margin:0}
+#bs-management .studio .studio-search input{margin:0;height:40px;background:#1e1421;border-color:#725268}
+
+.studio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,25px)}
+:where(.studio-card,.studio-preview-pass){--accent:#ffbc62}
+.studio-card,.studio-preview-pass{--tint:var(--accent);min-width:0;border:1px solid color-mix(in srgb,var(--accent) 36%,var(--stroke));border-radius:20px;overflow:hidden;background:linear-gradient(145deg,#361f34,#221523);box-shadow:0 14px 34px rgba(10,3,15,.44),inset 0 1px 0 rgba(255,255,255,.08)}
+.studio-card{display:flex;flex-direction:column}
+.studio-photo{position:relative;isolation:isolate;overflow:hidden;min-height:210px;aspect-ratio:1.58;background:repeating-radial-gradient(ellipse at 95% 90%,#844175 0 12px,#49234e 13px 26px,#eb9e82 27px 29px);display:flex;flex-direction:column;justify-content:space-between;padding:15px;box-sizing:border-box}
+.studio-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;z-index:-2}
+.studio-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#160b1af5,#18091b77 32%,transparent 68%);z-index:-1}
+#bs-management .studio .studio-photo h2{color:#fff6e2;font:840 clamp(1.68rem,2.45vw,2.55rem)/1.01 system-ui;letter-spacing:-.055em;margin:28px 0 0;overflow-wrap:anywhere;text-shadow:0 2px 14px #120416cc}
+.studio-tags{display:flex;justify-content:space-between;align-items:start;gap:7px}.studio-tags span,.studio-tags small,.studio-preview-label{font:750 .69rem/1.3 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+#bs-management .studio-tags span,#bs-management .studio-tags small{padding:4px 9px;border-radius:6px;overflow-wrap:anywhere;box-shadow:0 4px 12px rgba(0,0,0,.32)}.studio-tags span{background:var(--accent);color:#261321}#bs-management .studio-tags small{color:#fff2dc;background:#211324e6;border:1px solid rgba(255,255,255,.16)}
+.studio-details,.studio-tools{padding:15px 17px}.studio-details strong{color:var(--accent);font-size:.9rem}#bs-management .studio-details p{color:#fff0e8;margin:.35rem 0 .85rem;overflow-wrap:anywhere}
+.studio-values{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#ead4df;font-variant-numeric:tabular-nums}.studio-values b{color:var(--paper);font-size:1.15rem}
+.studio-low{color:#ffb194;font-weight:700}
+.studio-meter{margin-top:9px;height:4px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
+.studio-meter-fill{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),#ffe3a4)}
+.studio-meter-fill.low{background:linear-gradient(90deg,#ff6b8b,#ffc16f)}
+
+/* Perforated Inventory Stub in Admin Card */
+.studio-tools{position:relative;border-top:1px dashed color-mix(in srgb,var(--accent) 40%,var(--stroke));margin-top:auto;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 6%,#291727),#1f1220)}
+.studio-tools::before,.studio-tools::after{content:"";position:absolute;top:-9px;width:18px;height:18px;border-radius:50%;background:#18131c;border:1px solid color-mix(in srgb,var(--accent) 34%,var(--stroke));pointer-events:none}
+.studio-tools::before{left:-10px}.studio-tools::after{right:-10px}
+.studio-actions,.studio-tools form,.studio-confirm-actions{display:flex;gap:8px;align-items:end}.studio-tools form{margin-top:11px}.studio-tools label{flex:1;min-width:0}
+
+#bs-management .studio button{min-height:42px;border-radius:10px;background:linear-gradient(135deg,#ffd07b,#ff9f5a);color:#261322;border:1px solid transparent;padding:8px 14px;font-weight:750;box-shadow:none;transition:transform .2s cubic-bezier(.22,1,.36,1),background .2s ease,border-color .2s ease,color .2s ease,filter .2s ease}
+#bs-management .studio button:hover:enabled{transform:translateY(-1.5px);filter:brightness(1.06);box-shadow:0 8px 20px rgba(0,0,0,.3)}
+#bs-management .studio button:disabled{opacity:.48;cursor:not-allowed;transform:none;box-shadow:none}
+#bs-management .studio button.plain{background:#3a273b;color:#fff1df;border:1px solid #80627a}
+#bs-management .studio button.plain:hover:enabled{background:#4d364f;border-color:#c29bb7;filter:none}
+#bs-management .studio-tools .studio-actions button{flex:1}
+#bs-management .studio .studio-edit-btn{background:color-mix(in srgb,var(--accent) 16%,#331d2f);color:#fff3df;border:1px solid color-mix(in srgb,var(--accent) 55%,#8f6a82)}
+#bs-management .studio .studio-edit-btn:hover:enabled{background:var(--accent);color:#261321;border-color:transparent;filter:none;box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 32%,transparent)}
+#bs-management .studio .studio-archive-btn,#bs-management .studio-confirm button{background:rgba(255,112,140,.08);color:#ffccd8;border:1px solid rgba(255,134,158,.32)}
+#bs-management .studio .studio-archive-btn:hover:enabled,#bs-management .studio-confirm button:first-child:hover:enabled{background:#e04f70;color:#fff7f9;border-color:transparent;filter:none}
+#bs-management .studio-confirm button:last-child{background:#3a273b;color:#fff1df;border:1px solid #80627a}
+#bs-management .studio-tools form button{background:linear-gradient(135deg,#a9edd0,#7ee0bb);color:#14362a}
+#bs-management .studio-tools form button:hover:enabled{background:linear-gradient(135deg,#bef5dd,#96ebd0)}
+.studio-confirm{padding:10px 0 2px;display:grid;gap:8px}.studio-confirm p{margin:0;font-size:.85rem;color:#ffd9e0}
+#bs-management .studio input{margin:4px 0 0;min-width:0;width:100%;height:42px;box-sizing:border-box;background:#1e1421;color:#fff2df;border:1px solid #82647a;border-radius:9px;padding:8px 10px}
+#bs-management .studio input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);background:#251829}
+
+/* Event Studio Editor + 3D Live Preview */
+.studio-editor{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);margin:0 0 28px;border:1px solid #7d5872;border-radius:22px;overflow:hidden;background:linear-gradient(135deg,#331e33,#231625);box-shadow:0 22px 50px rgba(10,3,15,.48)}
+.studio-form{padding:clamp(18px,2.5vw,34px);min-width:0}#bs-management .studio-form h2{color:var(--paper);font-size:clamp(1.6rem,2.6vw,2.15rem);margin:0 0 18px;letter-spacing:-.04em}
+.studio-form fieldset{min-width:0;border:0;border-top:1px solid var(--stroke);padding:12px 0 0;margin:0 0 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.studio-form legend{color:#ffc982;font-size:.82rem;font-weight:750;letter-spacing:.06em;text-transform:uppercase;padding:0 10px 0 0}#bs-management .studio label{color:#f2dded;font-size:.88rem}
+.studio-category-picks{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:7px;padding-top:2px}
+#bs-management .studio .studio-preset{min-height:34px;padding:5px 13px;border-radius:999px;background:#3a253b;color:#f6dce9;border:1px solid #7d5b73;font-size:.8rem;font-weight:680;text-transform:capitalize}
+#bs-management .studio .studio-preset:hover:enabled{border-color:#ffc270;background:#492d4a;filter:none}
+#bs-management .studio .studio-preset[aria-pressed=true]{background:linear-gradient(135deg,#ffd07b,#ff9f5a);color:#261422;border-color:transparent}
+#bs-management .studio .studio-form .studio-actions{justify-content:flex-start;padding-top:4px}
+.studio-preview{background:radial-gradient(ellipse at 80% 10%,#6e3758,transparent 68%),radial-gradient(ellipse at 15% 90%,#254d4f,transparent 65%),#211728;display:grid;align-content:center;gap:14px;padding:clamp(20px,3vw,42px);perspective:1000px;border-left:1px solid rgba(255,255,255,.08)}
+.studio-preview-label{color:#ffdbb8}.studio-preview-pass{box-shadow:0 24px 48px rgba(10,3,18,.58)}
+.studio-preview-stub{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 17px;border-top:1px dashed color-mix(in srgb,var(--accent) 40%,var(--stroke));background:rgba(20,10,22,.56);font-size:.8rem;color:#e7d2de;font-variant-numeric:tabular-nums}
+.studio-preview-stub b{color:var(--accent);font-size:.92rem}
+.studio-pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:26px}
+#bs-management .studio [role=alert]{color:#ffc7d3}#bs-management .studio [role=status]{color:var(--mint)}
+
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.studio-photo img{transition:transform .4s cubic-bezier(.22,1,.36,1)}.studio-card:hover .studio-photo img,.studio-preview-pass:hover .studio-photo img{transform:scale(1.04)}}
+@media(max-width:950px){.studio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.studio-grid,.studio-editor{grid-template-columns:1fr}.studio-photo{min-height:190px}.studio-preview{padding:16px 24px 24px;border-left:0;border-top:1px solid rgba(255,255,255,.08)}.studio-preview-pass{max-width:360px;width:100%;justify-self:center}.studio-form fieldset{grid-template-columns:1fr;gap:10px}.studio-heading button{flex-shrink:0}}
+@media(prefers-reduced-motion:reduce){.studio-preview-pass,.studio-card{transform:none!important;transition:none!important}}

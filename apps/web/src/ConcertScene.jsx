@@ -3,7 +3,10 @@ import stage from "./concert-stage.webp";
 import qr from "./ticket-qr.png";
 import "./concert.css";
 
-export function Scene({compact=false}) {
+export function Scene({compact=false,backdrop=false}) {
+  if (backdrop) {
+    return <div className="ambient-aura" aria-hidden="true"><span className="aura-orb a1"/><span className="aura-orb a2"/><span className="aura-orb a3"/></div>;
+  }
   const root=useRef(null), hand=useRef(null);
   const [paused,setPaused]=useState(false);
   useEffect(()=>{

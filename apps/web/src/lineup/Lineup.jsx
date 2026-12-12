@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { money, searchParams } from "../format.js";
+import { HoloCard } from "../HoloCard.jsx";
 import "./lineup.css";
 
 const photos = import.meta.glob("./*.{webp,jpg,png}", { eager: true, import: "default" });
@@ -64,33 +65,90 @@ export function LineupFilters({ apply, query }) {
   </form>;
 }
 
-export function LineupCard({ item, buy, pending }) {
+export function LineupCard({ item, buy, pending, index = 0 }) {
   const [quantity, setQuantity] = useState("1");
   const n = Number(quantity);
   const valid = Number.isSafeInteger(n) && n >= 1 && n <= item.seatsAvailable;
   const disabled = pending || !item.bookable;
   const { style, src } = eventArtwork(item);
   const time = new Date(item.startsAt);
-  return <article className={"gig-card gig-" + style}>
-    <div className="gig-photo">
-      {src && <img src={src} alt="" loading="lazy" decoding="async" width="512" height="512"/>}
-      <span className="gig-type">{item.category}</span>
-      <h2>{item.name}</h2>
-    </div>
-    <div className="gig-details">
-      <time dateTime={item.startsAt}>{localDate.format(time)} · {localTime.format(time)} IST</time>
-      <p>{item.venue}</p>
-      <div className="gig-price"><strong>{money(item.ticketPriceMinor)}</strong> per ticket
-      <span>{item.soldOut ? "Sold out" : item.seatsAvailable + " seats left"}</span></div>
-    </div>
-    <form className="gig-buy" onSubmit={e => { e.preventDefault(); if (!disabled && valid) buy(item.id, n); }}>
-      <div className="gig-step">
-        <button type="button" aria-label="Decrease tickets" disabled={disabled || !(n>1)} onClick={()=>setQuantity(String(n-1))}>−</button>
-        <input aria-label="Tickets" type="number" value={quantity} disabled={disabled} min="1" max={item.seatsAvailable}
-          onChange={e=>setQuantity(e.target.value)}/>
-        <button type="button" aria-label="Increase tickets" disabled={disabled || n>=item.seatsAvailable} onClick={()=>setQuantity(String(Math.max(1,n+1)))}>+</button>
+  const lowSeats = !item.soldOut && item.seatsAvailable <= 5;
+  const meterPct = item.soldOut ? 0 : Math.min(100, Math.max(8, Math.round((item.seatsAvailable / 60) * 100)));
+
+  return (
+    <HoloCard className={"gig-card gig-" + style} style={{ "--stagger": index }}>
+      <div className="gig-photo">
+        {src && <img src={src} alt="" loading="eager" decoding="async" width="512" height="512" />}
+        <div className="gig-top-badges">
+          <span className="gig-type">{item.category}</span>
+          {item.soldOut ? (
+            <span className="gig-status-pill sold">Sold out</span>
+          ) : lowSeats ? (
+            <span className="gig-status-pill hot">Only {item.seatsAvailable} left</span>
+          ) : item.ticketPriceMinor === 0 ? (
+            <span className="gig-status-pill free">Free entry</span>
+          ) : null}
+        </div>
+        <h2>{item.name}</h2>
       </div>
-      <button disabled={disabled || !valid}>{item.soldOut ? "Sold out" : !item.bookable ? "Unavailable" : valid ? "Book · "+money(BigInt(n)*BigInt(item.ticketPriceMinor)) : "Book tickets"}</button>
-    </form>
-  </article>;
+      <div className="gig-details">
+        <time dateTime={item.startsAt}>
+          {localDate.format(time)} · {localTime.format(time)} IST
+        </time>
+        <p>{item.venue}</p>
+        <div className="gig-price">
+          <strong>{item.ticketPriceMinor === 0 ? "Free" : money(item.ticketPriceMinor)}</strong>{" "}
+          {item.ticketPriceMinor === 0 ? "RSVP" : "per ticket"}
+          <span>{item.soldOut ? "Sold out" : item.seatsAvailable + " seats left"}</span>
+        </div>
+        <div className="gig-meter" aria-hidden="true">
+          <div className={"gig-meter-fill" + (lowSeats ? " low" : "")} style={{ width: meterPct + "%" }} />
+        </div>
+      </div>
+      <form
+        className="gig-buy"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!disabled && valid) buy(item.id, n);
+        }}
+      >
+        <div className="gig-step">
+          <button
+            type="button"
+            aria-label="Decrease tickets"
+            disabled={disabled || !(n > 1)}
+            onClick={() => setQuantity(String(n - 1))}
+          >
+            −
+          </button>
+          <input
+            aria-label="Tickets"
+            type="number"
+            value={quantity}
+            disabled={disabled}
+            min="1"
+            max={item.seatsAvailable}
+            onChange={(e) => setQuantity(e.target.value)}
+          />
+          <button
+            type="button"
+            aria-label="Increase tickets"
+            disabled={disabled || n >= item.seatsAvailable}
+            onClick={() => setQuantity(String(Math.max(1, n + 1)))}
+          >
+            +
+          </button>
+        </div>
+        <button disabled={disabled || !valid}>
+          {item.soldOut
+            ? "Sold out"
+            : !item.bookable
+              ? "Unavailable"
+              : valid
+                ? "Book · " + money(BigInt(n) * BigInt(item.ticketPriceMinor))
+                : "Book tickets"}
+        </button>
+      </form>
+    </HoloCard>
+  );
 }
