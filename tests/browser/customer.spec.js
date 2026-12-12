@@ -56,7 +56,18 @@ test("a customer books two tickets and cancels, restoring availability", async (
     const settings = await (await historyResponse).json();
     expect(settings.localDelivery).toBe(true);
     await ticket.getByRole("button", { name: "Cancel booking" }).click();
-    await expect(ticket.getByLabel("Tickets to cancel")).toHaveCount(0);
+    if (settings.verifiedCancellation) {
+      const picker=ticket.getByLabel("Tickets to cancel");
+      await expect(picker).toHaveValue("1");
+      await picker.selectOption("1");
+      await ticket.getByLabel("Current password").fill(password);
+      await ticket.getByRole("button",{name:"Get demo code"}).click();
+      await ticket.getByLabel("Demo code",{exact:true}).fill(await ticket.getByTestId("demo-code").innerText());
+      await ticket.getByRole("button",{name:"Confirm cancellation"}).click();
+      await expect(ticket).toContainText("1 valid");
+      await ticket.getByRole("button",{name:"Cancel booking"}).click();
+      await ticket.getByRole("button",{name:"Cancel all remaining tickets"}).click();
+    }
     if (!settings.verifiedCancellation) {
       await expect(ticket.getByRole("button",{name:"Choose quantity with verification"})).toHaveCount(0);
       const token = await page.evaluate(()=>localStorage.getItem("ticketdesk.customer.token"));

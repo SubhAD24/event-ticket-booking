@@ -48,7 +48,7 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
 
   if (!open) {
     return (
-      <button className="plain cancel-trigger" onClick={() => setOpen(true)}>
+      <button className="plain cancel-trigger" onClick={() => {setVerified(Boolean(verifiedCancellation)); setQuantity(1); setError(""); setOpen(true);}}>
         Cancel booking
       </button>
     );
@@ -96,6 +96,7 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
         </>
       ) : (
         <>
+          <button type="button" className="plain" disabled={busy} onClick={()=>{setVerified(false);setError("");}}>Cancel all remaining tickets</button>
           <label>
             Tickets to cancel
             {item.remainingTickets <= 100 ? (
