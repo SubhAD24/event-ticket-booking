@@ -370,3 +370,59 @@ test("empty filters and IST calendar dates are accepted",async()=>{
   expect(res.status).toBe(200);
   expect((await getCatalogue("/api/events/search",{dateFrom:"2026-02-30"},customer)).status).toBe(400);
 });
+
+test.each(["55P03","57014"])("maps database cancellation %s to a traceable retryable response",async code=>{
+  const {vi}=await import("vitest");
+  const query=vi.spyOn(pool,"query").mockRejectedValueOnce(Object.assign(new Error("database cancelled operation"),{code}));
+  try {
+    const response=await history(customer);
+    expect(response.status).toBe(503);
+    expect(response.headers.get("retry-after")).toBe("1");
+    expect((await response.json()).error).toMatchObject({code:"DATABASE_BUSY",requestId:expect.any(String)});
+  } finally {query.mockRestore();}
+});
+
+test("a pool can serve the next query after an idle-client error notification",async()=>{
+  const {createPool}=await import("../apps/api/src/db/pool.ts");
+  const isolated=createPool(url!);
+  try {
+    isolated.emit("error",new Error("simulated idle disconnect"));
+    expect((await isolated.query("SELECT 1 AS value")).rows[0].value).toBe(1);
+  }finally{await isolated.end();}
+});
+
+test("a waiting purchase returns 503 and leaves inventory untouched",async()=>{
+  await withBookingEvent(1,async id=>{
+    const holder=await pool.connect();
+    try{
+      await holder.query("BEGIN");
+      await holder.query("SELECT id FROM events WHERE id=$1 FOR UPDATE",[id]);
+      const response=await post("/api/events/"+id+"/book",{tickets:1},customer);
+      expect(response.status).toBe(503);
+      expect((await response.json()).error.code).toBe("DATABASE_BUSY");
+    }finally{await holder.query("ROLLBACK");holder.release();}
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1",[id])).rows[0].seats_available).toBe(3);
+  });
+},10000);
+
+test("catalogue capacity includes occupied seats after a purchase",async()=>{
+  await withBookingEvent(1,async id=>{
+    await purchaseTwo(id);
+    const r=await getCatalogue("/api/events/search",{name:"Ticket demo"},customer);
+    expect((await r.json()).items.find(item=>item.id===id)).toMatchObject({capacity:3,seatsAvailable:1});
+  });
+});
+
+test("recovery throttling leaves the registration quota available",async()=>{
+  let limited=false;
+  for(let i=0;i<11;i++){
+    const response=await post("/api/auth/forgot-password",{email:"absent@example.test"});
+    if(response.status===429){
+      expect((await response.json()).error).toMatchObject({code:"RATE_LIMITED",requestId:expect.any(String)});
+      limited=true;break;
+    }
+    expect(response.status).toBe(202);
+  }
+  expect(limited).toBe(true);
+  expect((await post("/api/auth/register",{})).status).toBe(400);
+});

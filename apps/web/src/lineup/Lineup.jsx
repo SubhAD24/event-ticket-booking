@@ -73,7 +73,7 @@ export function LineupCard({ item, buy, pending, index = 0 }) {
   const { style, src } = eventArtwork(item);
   const time = new Date(item.startsAt);
   const lowSeats = !item.soldOut && item.seatsAvailable <= 5;
-  const meterPct = item.soldOut ? 0 : Math.min(100, Math.max(8, Math.round((item.seatsAvailable / 60) * 100)));
+  const meterPct = item.capacity > 0 ? Math.round(100 * item.seatsAvailable / item.capacity) : 0;
 
   return (
     <HoloCard className={"gig-card gig-" + style} style={{ "--stagger": index }}>

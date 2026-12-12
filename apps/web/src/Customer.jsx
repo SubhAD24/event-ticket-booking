@@ -104,7 +104,7 @@ export function Customer({ token, onExpired }) {
       if (err.status === 401) onExpired();
       else
         setNotice(
-          err.status && err.status < 500
+          (err.status && err.status < 500) || err.code === "DATABASE_BUSY"
             ? err.message
             : "Check My Bookings to confirm the result before trying again."
         );
