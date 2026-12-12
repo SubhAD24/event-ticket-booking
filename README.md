@@ -135,4 +135,4 @@ I used ChatGPT/Codex throughout the assessment. The review supplied in the asses
 
 I applied the changes locally, ran the migrations against PostgreSQL, ran the integration and browser tests, and checked the customer flow in the browser. One example of the review process was a failed database test run: Docker Desktop's Linux engine was unavailable, the app returned connection errors, and the suite passed after the database was healthy. AI accelerated drafting, while running the code on my own machine exposed setup and integration issues that generated code alone could not verify.
 
-Original AI session exports or share links are pending in [prompts/](prompts/). Codex also implemented the quantity selection, recovery and SMS workflows, helped create the interactive concert scenes, and created the category poster treatments in CSS.
+I used ChatGPT/Codex, Antigravity, Gemini and Claude during this project. The supplied conversation links and chat export are in [prompts/](prompts/). Codex also implemented the quantity selection, recovery and SMS workflows, helped create the interactive concert scenes, and created the category poster treatments in CSS.
