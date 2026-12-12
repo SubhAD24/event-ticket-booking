@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { request } from "./api.js";
-import { Admin } from "./Admin.jsx";
+import { Admin } from "./studio/Admin.jsx";
 import { Customer } from "./Customer.jsx";
 import { Portal } from "./Portal.jsx";
 import "./styles.css";

@@ -5,6 +5,7 @@ export function Cancellation({ item, token, complete, onExpired, localDemo }) {
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [challenge, setChallenge] = useState(null);
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const base = "/bookings/" + item.id + "/cancel";
@@ -67,7 +68,15 @@ export function Cancellation({ item, token, complete, onExpired, localDemo }) {
           {challenge.demoCode ? (
             <p role="status">
               Local demo code: <strong data-testid="demo-code">{challenge.demoCode}</strong>. Enter
-              it below to cancel {quantity} ticket(s).
+              it below to cancel {quantity} ticket(s).{" "}
+              <button
+                type="button"
+                className="plain"
+                style={{ padding: "2px 8px", minHeight: "28px", fontSize: "0.78rem" }}
+                onClick={() => setCode(challenge.demoCode)}
+              >
+                Fill code
+              </button>
             </p>
           ) : (
             <p>
@@ -79,6 +88,8 @@ export function Cancellation({ item, token, complete, onExpired, localDemo }) {
             {challenge.demoCode ? "Demo code" : "SMS code"}
             <input
               name="code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]{6}"
@@ -88,6 +99,31 @@ export function Cancellation({ item, token, complete, onExpired, localDemo }) {
         </>
       ) : (
         <>
+          {item.remainingTickets > 1 && (
+            <div className="cancel-qty-picks" role="group" aria-label="Quick select tickets to cancel">
+              {Array.from({ length: Math.min(item.remainingTickets, 6) }, (_, i) => i + 1).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="cancel-qty-pill"
+                  aria-pressed={selected === n}
+                  onClick={() => setQuantity(n)}
+                >
+                  {n}
+                </button>
+              ))}
+              {item.remainingTickets > 6 && (
+                <button
+                  type="button"
+                  className="cancel-qty-pill"
+                  aria-pressed={selected === item.remainingTickets}
+                  onClick={() => setQuantity(item.remainingTickets)}
+                >
+                  All ({item.remainingTickets})
+                </button>
+              )}
+            </div>
+          )}
           <label>
             Tickets to cancel
             <input
@@ -141,6 +177,7 @@ export function Cancellation({ item, token, complete, onExpired, localDemo }) {
           disabled={busy}
           onClick={() => {
             setChallenge(null);
+            setCode("");
             setError("");
           }}
         >
@@ -154,6 +191,7 @@ export function Cancellation({ item, token, complete, onExpired, localDemo }) {
         onClick={() => {
           setOpen(false);
           setChallenge(null);
+          setCode("");
           setError("");
         }}
       >

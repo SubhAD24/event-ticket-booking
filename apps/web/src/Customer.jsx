@@ -24,7 +24,15 @@ function groupBookings(items) {
 }
 
 export function Customer({ token, onExpired }) {
-  const [view, setView] = useState("discover");
+  const [view, setView] = useState(() => {
+    try {
+      return window.sessionStorage.getItem("ticketdesk.customer.view") === "bookings"
+        ? "bookings"
+        : "discover";
+    } catch {
+      return "discover";
+    }
+  });
   const [query, setQuery] = useState("");
   const [bookingFilter, setBookingFilter] = useState("all");
   const [page, setPage] = useState(1);
@@ -70,6 +78,14 @@ export function Customer({ token, onExpired }) {
       window.removeEventListener("focus", refresh);
     };
   }, [token, view, query, page, version]);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem("ticketdesk.customer.view", view);
+    } catch {
+      // Ignore storage access restrictions
+    }
+  }, [view]);
 
   function navigate(next) {
     setView(next);

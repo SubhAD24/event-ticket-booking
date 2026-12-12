@@ -1,0 +1,24 @@
+html body:has(.pass-entrance){background:#180e1d;color-scheme:dark}
+body:has(.pass-entrance) .rang-stage,body:has(.staff-workspace) .rang-stage{display:none}
+main.staff-workspace:has(.pass-entrance){background:transparent;color:#fff3e3;max-width:1260px;width:100%;padding:0 clamp(16px,4vw,56px) 40px;box-sizing:border-box}
+main.staff-workspace:has(.pass-entrance) .staff-header{min-height:68px;height:auto;background:transparent;border:0;border-bottom:1px solid #674358;box-shadow:none;border-radius:0;color:#fff0da}
+main.staff-workspace:has(.pass-entrance) .staff-header .brand::before{background:linear-gradient(135deg,#ffc16b,#efaccc);box-shadow:0 0 18px rgba(255,193,107,.35)}
+main.staff-workspace:has(.pass-entrance) .staff-header strong{color:#fff0da}main.staff-workspace:has(.pass-entrance) .staff-header strong span,main.staff-workspace:has(.pass-entrance) .staff-header a{color:#ffc28a}
+.pass-entrance{margin:clamp(18px,5vh,48px) auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:stretch;background:#2c1d30;border:1px solid #78566c;border-radius:24px;overflow:hidden;box-shadow:0 18px 55px #0a030e66}
+.pass-form{align-self:center;padding:clamp(24px,4vw,60px);min-width:0}
+.staff-workspace .pass-form .auth-layout{display:block;padding:0}
+.staff-workspace .pass-form .staff-login,.staff-workspace .pass-form .auth-panel{position:static;display:block;margin:0;padding:0;width:100%;max-width:none;min-height:0;box-shadow:none;background:transparent;border:0;backdrop-filter:none}
+.staff-workspace .pass-form .staff-login::after,.staff-workspace .pass-form .staff-login::before{display:none}
+.staff-workspace .pass-form h1{font:760 clamp(2.4rem,4vw,4rem)/1.01 system-ui;letter-spacing:-.065em;color:#fff3dd;margin:0 0 14px}
+.staff-workspace .pass-form p,.staff-workspace .pass-form label{color:#e6d4df}.staff-workspace .pass-form small{color:#ffcb90}
+.staff-workspace .pass-form form{display:grid;gap:16px;margin:22px 0 14px}.staff-workspace .pass-form input{display:block;padding:12px;width:100%;box-sizing:border-box;background:#1d1522;border:1px solid #8b6b83;color:#fff5ec;border-radius:8px}
+.staff-workspace .pass-form button{border-radius:9px;background:#ffc075;border:1px solid transparent;color:#28182a;min-height:44px;font-weight:720}
+.staff-workspace .pass-form button:hover:enabled{background:#ffd297;color:#211323}
+.staff-workspace .pass-form button.plain{background:transparent;color:#ffe6d4;border:1px solid #826678;padding:8px 13px;margin:3px 4px 3px 0}
+.staff-workspace .pass-form a{display:inline-block;color:#a5ead8;margin-top:14px}.staff-workspace .pass-form [role=alert]{color:#ffc3ce}.staff-workspace .pass-form [role=status]{color:#abe9d1}
+.pass-art{min-height:480px;position:relative;isolation:isolate;overflow:hidden;background:#37132b url('./stage.webp') 74% center/auto 100% no-repeat;perspective:900px}
+.pass-art:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#200c2bd6,transparent 55%)}
+.pass-print{position:absolute;left:9%;bottom:11%;width:min(78%,320px);box-sizing:border-box;padding:16px 20px;border-radius:10px;transform:rotateZ(-7deg) rotateY(-13deg);background:linear-gradient(110deg,#ffd285,#ffc0c0 52%,#c7b5f9 80%,#93e3cd);color:#332038;box-shadow:0 14px 0 -6px #4f244c,0 22px 32px #17051eaa}
+.pass-print span{font:750 10px/1 ui-monospace,monospace;letter-spacing:.18em}.pass-print b{display:block;font:800 clamp(2rem,4.3vw,4rem)/1 system-ui;letter-spacing:-.075em;margin:7px 0 12px}.pass-print i{font-family:Georgia,serif}.pass-barcode{width:42%;height:13px;background:repeating-linear-gradient(90deg,#382239 0 2px,transparent 2px 4px,#382239 4px 5px,transparent 5px 8px)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.pass-print{transition:transform .35s ease-out}.pass-art:hover .pass-print{transform:rotateZ(-3deg) rotateY(0) translateY(-4px)}}
+@media(max-width:720px){.pass-entrance{grid-template-columns:1fr}.pass-art{min-height:132px;grid-row:1;background-size:cover;background-position:center 55%}.pass-print{bottom:18%;left:6%;width:156px;padding:9px 12px}.pass-print b{font-size:1.8rem;margin:3px 0}.pass-print span{font-size:7px}.pass-barcode{height:7px}.pass-form{padding:22px}}
