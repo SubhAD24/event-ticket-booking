@@ -1,15 +1,32 @@
-# Test report
+# Assessment verification
 
-## 12 December 2026 · assessment ZIP revision
-
-| Suite | Verified |
+| Suite | Passing tests |
 |---|---:|
-| API unit and delivery adapter tests | 11 |
-| Frontend unit tests | 2 |
-| HTTP and PostgreSQL integration tests | 28 |
+| API unit and delivery adapter | 11 |
+| Frontend formatting and filters | 2 |
+| HTTP and PostgreSQL integration | 39 |
 | Chromium browser journeys | 3 |
-| **Distinct passing tests** | **44** |
+| **Total** | **55** |
 
-The Vite production build passed. Backend and database tests ran on Node 24.24.0 with Vitest 3.2.7 and an isolated PostgreSQL 19 instance. The checked-in dependency lock requests Vitest 5.1.2 and Docker Compose requests PostgreSQL 16. This run used the available workspace dependencies. A clean install with the exact locked versions on Windows remains unverified for this revision.
+The production frontend build passed. The Chromium journeys cover customer booking and full cancellation, mobile password recovery, and organiser access and event management. Their captured screens appear in the README. See the [HTML browser report](test-report/verified-tickets/index.html).
 
-The new regression initially received two 400 responses to simultaneous empty-body owner requests. After the change it received 200 and 409, with exactly one inventory restoration. The integration suite also checked ownership, the time cutoff, malformed proofs, partial cancellation, OTP replay and full cancellation after a partial one. Chromium checked booking and plain cancellation, mobile password recovery, and the administrator journey. Deliberate provider failures were simulated. Actual carrier delivery and load at scale were not measured.
+## Backend coverage
+
+Run `npm run coverage` with the migrated test database and test environment from the README. Vitest 5.1.2 measured the HTTP/database integration suite against `apps/api/src/**/*.ts` with V8. Standalone Node unit tests, browser tests and React source are outside this coverage measurement.
+
+| Metric | Covered / measured | Percentage |
+|---|---:|---:|
+| Lines | 369 / 513 | 71.92% |
+| Branches | 191 / 342 | 55.84% |
+| Functions | 74 / 95 | 77.89% |
+| Statements | 388 / 567 | 68.43% |
+
+## Regression evidence
+
+- Fifty simultaneous one-seat purchases against ten seats yielded ten successes, forty conflicts and zero seats left.
+- Concurrent archive and purchase requests produced a valid serial outcome. A price edit through the admin API kept the first buyer’s ₹500 snapshot and charged the second buyer ₹700.
+- An actual event row lock exceeded the three-second lock timeout. The HTTP response was 503 with the expected error code and inventory was intact. Separate tests injected both database timeout codes and verified the request ID and Retry-After header.
+- The idle-connection regression exercised the pool error listener and then executed a real query. A database service restart was outside this check.
+- Concurrent bare owner cancellations restored seats once. Malformed verification payloads, another user’s booking, expired codes and partial cancellation are also covered.
+
+Verification used Node 24.24.0, PostgreSQL 16.16, node-pg-migrate 9.0.1 and Chromium on Linux. SMS and email provider responses were simulated. Manual keyboard and assistive-technology testing remain outstanding.

@@ -76,7 +76,31 @@ The browser test captured these screens from the running application.
 | Authenticated | GET /api/events, GET /api/events/search, POST /api/events/:id/book, GET /api/bookings/me, POST /api/bookings/:id/cancel-code, POST /api/bookings/:id/cancel |
 | Admin | POST /api/events, PUT /api/events/:id, DELETE /api/events/:id, POST /api/events/:id/add-seats |
 
-Catalogue filters are name, venue, category, dateFrom/dateTo and minPrice/maxPrice. Dates include offsets; the upper date bound is exclusive. Prices use integer paise, so ₹250 is 25000. The API paginates by start time and ID. Booking accepts `{"tickets":2}`; adding seats accepts `{"seats":5}`. The database retains each purchase price even after an admin edits the event.
+Catalogue filters are name, venue, category, dateFrom/dateTo and minPrice/maxPrice. Empty filter values are ignored. A calendar date such as `2026-12-15` uses India Standard Time. A date-only `dateTo` includes that entire day. For an exact instant, include its UTC offset. An instant supplied as `dateTo` is exclusive. Encode a plus sign as `%2B` in a query string, for example `dateFrom=2026-12-15T00:00:00%2B05:30`. URLSearchParams handles this automatically. Prices use integer paise, so ₹250 is 25000. The API paginates by start time and ID. Booking accepts `{"tickets":2}`; adding seats accepts `{"seats":5}`. The database retains each purchase price even after an admin edits the event.
+
+### Create and update an event
+
+Send an admin bearer token and `Content-Type: application/json`. For `POST /api/events`, the request below creates 120 seats at ₹500 each. Choose a future start time when running this example.
+
+```json
+{
+  "eventCode": "KOL-FOLK-01",
+  "name": "Folk Night",
+  "venue": "Courtyard Stage · Kolkata",
+  "category": "concert",
+  "startsAt": "2027-12-15T19:30:00+05:30",
+  "ticketPriceMinor": 50000,
+  "seatsAvailable": 120
+}
+```
+
+A successful create returns 201 and the new ID in `event.id`. For `PUT /api/events/<id>`, supply only the fields being edited. This example changes future purchases to ₹700. Success returns 204. To increase inventory, use the add-seats endpoint.
+
+```json
+{"ticketPriceMinor": 70000}
+```
+
+A database lock or statement timeout returns 503 with code `DATABASE_BUSY`, a request ID and a Retry-After header. A cancelled transaction rolls back before the API responds.
 
 Archiving a future event with confirmed tickets returns **409**. Cancelling returns inventory once and preserves booking history. Another user's booking and a missing booking both return **404**. The admin UI explains why an archive may be refused.
 
@@ -101,9 +125,13 @@ npm --prefix tests/browser test
 
 The database tests use the dedicated tickets_test database. The browser test registers a temporary user, books two seats, cancels and verifies restored availability. It removes its fixtures. In Bash, set the same two test variables with `export OTP_MODE=local` and `export TEST_DATABASE_URL=postgresql://tickets:tickets_local@127.0.0.1:55432/tickets_test`, then run the npm commands above. To view the detailed browser report, run `npm --prefix tests/browser run report`. The [test summary](docs/TEST-REPORT.md) records the observed suite results.
 
+## Image credits
+
+The Indian Event Lineup, Concert and Backstage design packages identify their original demo artwork as AI-generated. The organiser studio reuses the catalogue artwork. Ten JPEG posters from the supplied project were converted to WebP for this revision. Individual creator or licence records for those additional source JPEGs were unavailable. The customer screenshots were captured from this application by Playwright.
+
 ## My AI Usage
 
-I used ChatGPT/Codex throughout the assessment. It drafted substantial parts of the application and tests, including PostgreSQL transactions, authentication, the customer and admin interfaces, the Playwright journey, and documentation. It packaged changes as incremental Git bundles and helped me troubleshoot Windows setup and dependency upgrades.
+I used ChatGPT/Codex throughout the assessment. The review supplied in the assessment conversation identified database resilience, cancellation, search, coverage and documentation issues. Codex used those findings to implement and test this revision. It drafted substantial parts of the application and tests, including PostgreSQL transactions, authentication, the customer and admin interfaces, the Playwright journey, and documentation. It packaged changes as incremental Git bundles and helped me troubleshoot Windows setup and dependency upgrades.
 
 I applied the changes locally, ran the migrations against PostgreSQL, ran the integration and browser tests, and checked the customer flow in the browser. One example of the review process was a failed database test run: Docker Desktop's Linux engine was unavailable, the app returned connection errors, and the suite passed after the database was healthy. AI accelerated drafting, while running the code on my own machine exposed setup and integration issues that generated code alone could not verify.
 
