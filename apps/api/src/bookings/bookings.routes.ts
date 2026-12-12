@@ -14,20 +14,21 @@ const selection = z.strictObject({
   quantity:z.number().int().positive(), mobile:z.string().regex(/^\+[1-9]\d{7,14}$/).optional(),
   password:z.string().max(128).optional()
 });
-export function bookingsRoutes(pool: Pool, secret: Uint8Array, send: Delivery) {
+export function bookingsRoutes(pool: Pool, secret: Uint8Array, send: Delivery, verifiedCancellation: boolean) {
   const mode = cancellationDelivery({...process.env,DATABASE_URL:pool.options.connectionString});
   const demo = mode === "demo";
   const router = express.Router();
   router.use(requireUser(pool,secret),express.json({limit:"4kb"}));
   router.get("/me",async (_req,res)=>{
     res.set("Cache-Control","no-store").json({items:await listMyBookings(pool,res.locals.userId),
-      localDelivery:demo});
+      verifiedCancellation, localDelivery:demo});
   });
   router.param("id",(req,res,next,id)=>{
     if(z.uuid().safeParse(id).success) next();
     else res.status(400).json({error:{message:"Invalid booking ID."}});
   });
   router.post("/:id/cancel-code",rateLimit({windowMs:600000,limit:20}),async(req,res)=>{
+    if (!verifiedCancellation) { res.sendStatus(404); return; }
     const user=res.locals.userId, id=req.params.id;
     const parsed=selection.safeParse(req.body);
     if(!parsed.success){res.status(400).json({error:{message:"Enter a valid quantity and mobile number with country code."}});return;}
@@ -50,7 +51,14 @@ export function bookingsRoutes(pool: Pool, secret: Uint8Array, send: Delivery) {
     res.set("Cache-Control","no-store").status(202).json(demo ? {challengeId:challenge.id,demoCode:challenge.code} : {challengeId:challenge.id,mobileHint:to.slice(-4)});
   });
   router.post("/:id/cancel",async(req,res)=>{
-    const result=await cancelMyBooking(pool,res.locals.userId,req.params.id,secret,proof.safeParse(req.body).data,mode);
+    const noBody = req.body === undefined && !req.headers["transfer-encoding"] && Number(req.headers["content-length"] ?? 0) === 0;
+    const full = noBody || z.strictObject({}).safeParse(req.body).success;
+    const code = proof.safeParse(req.body);
+    if (!full && (!verifiedCancellation || !code.success)) {
+      res.status(400).json({error:{code:"INVALID_CODE",message:"Invalid cancellation request.",requestId:res.locals.requestId}});
+      return;
+    }
+    const result = await cancelMyBooking(pool,res.locals.userId,req.params.id,secret,code.data,mode);
     if(typeof result!=="string"){res.json({booking:result});return;}
     const errors={
       BOOKING_NOT_FOUND:[404,"Booking not found."],ALREADY_CANCELLED:[409,"All tickets were already cancelled."],

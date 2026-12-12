@@ -53,13 +53,18 @@ test("a customer books two tickets and cancels, restoring availability", async (
     await expect(card).toContainText("3 seats left");
     const historyResponse=page.waitForResponse(r=>r.url().endsWith("/api/bookings/me"));
     await page.getByRole("button", { name: "My Bookings", exact: true }).click();
-    expect((await (await historyResponse).json()).localDelivery).toBe(true);
+    const settings = await (await historyResponse).json();
+    expect(settings.localDelivery).toBe(true);
     await ticket.getByRole("button", { name: "Cancel booking" }).click();
-    await ticket.getByLabel("Tickets to cancel").fill("2");
-    await ticket.getByLabel("Current password").fill(password);
-    await ticket.getByRole("button",{name:"Get demo code"}).click();
-    const shownCode=await ticket.getByTestId("demo-code").innerText();
-    await ticket.getByLabel("Demo code",{exact:true}).fill(shownCode);
+    await expect(ticket.getByLabel("Tickets to cancel")).toHaveCount(0);
+    if (!settings.verifiedCancellation) {
+      await expect(ticket.getByRole("button",{name:"Choose quantity with verification"})).toHaveCount(0);
+      const token = await page.evaluate(()=>localStorage.getItem("ticketdesk.customer.token"));
+      const blocked = await page.request.post("/api/bookings/"+settings.items[0].id+"/cancel-code", {
+        headers:{authorization:"Bearer "+token}, data:{quantity:1}
+      });
+      expect(blocked.status()).toBe(404);
+    }
     await ticket.getByRole("button",{name:"Confirm cancellation"}).click();
     await expect(ticket).toContainText("cancelled");
     await expect(ticket.getByRole("button", { name: "Cancel booking" })).toHaveCount(0);

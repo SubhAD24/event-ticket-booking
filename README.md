@@ -2,54 +2,54 @@
 
 Ticket Desk is a full-stack event booking app built for the Incubyte apprenticeship assessment. A customer can find an upcoming event, choose tickets, view the booked price and cancel before the event starts. An organiser can create events, edit details, increase capacity and archive events.
 
-## Run locally on Windows
+## Local reviewer setup
 
-Use Node.js 24.14.1 (the version used for the assessment), npm, Git and Docker Desktop with its Linux engine running. From the root of a fresh clone, use PowerShell.
+**Node.js 24**, npm and Docker are required. Run these commands in the repository root.
 
-**Terminal 1 — database and API**
+**PowerShell**
 
 ```powershell
 npm ci
 docker compose up -d --wait db
 $env:DATABASE_URL = "postgresql://tickets:tickets_local@127.0.0.1:55432/tickets_test"
-$env:OTP_MODE = "local"
-$env:JWT_SECRET = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 npm run migrate
 node db/seed-demo.ts
-npm start
+node start-reviewer.mjs
 ```
 
-The API listens on port 3000. Keep this terminal open. The seed creates three sample events and preserves existing seat counts on subsequent runs.
+**Bash**
 
-**Terminal 2 — web app**
+```bash
+npm ci
+docker compose up -d --wait db
+export DATABASE_URL=postgresql://tickets:tickets_local@127.0.0.1:55432/tickets_test
+npm run migrate
+node db/seed-demo.ts
+node start-reviewer.mjs
+```
 
-```powershell
+**Second terminal, either shell**
+
+```sh
 npm --prefix apps/web ci
 npm --prefix apps/web run build
 npm --prefix apps/web run dev
 ```
 
-Open http://127.0.0.1:5173, choose **New here? Create an account**, and register using a password of 12–128 characters. Use the search filters or choose a seeded event. The token is held in page memory; sign in again after a reload.
-
-**Try the admin view.** Register a separate demo account. In a third PowerShell terminal at the repository root, promote that account in the local database. Sign out and back in, then choose **Manage events**.
-
-```powershell
-$env:DATABASE_URL = "postgresql://tickets:tickets_local@127.0.0.1:55432/tickets_test"
-$email = Read-Host "Email of your registered local demo admin"
-node db/promote-demo-admin.ts $email
-```
+Open http://127.0.0.1:5173 for customer registration or http://127.0.0.1:5173/admin to create a local reviewer admin using a fresh email and a 12–128 character password. The launcher enables local delivery and reviewer registration for a loopback demo database. Public deployments use invitation-based admin registration. Each portal holds its bearer token in localStorage under a separate key, restores it on reload and removes it on sign-out. The API verifies the token and session version.
 
 ## Password recovery and ticket cancellation
 
 On the sign-in screen choose **Forgot password?**. Enter your registered email, then enter the six-digit email code and a new password. Successful recovery expires existing sign-ins.
 
-In **My Bookings**, choose **Cancel booking**, select a quantity, and request an SMS code. The first time, enter your mobile number with country code and confirm your current password. Successful verification links the phone to the account. Later requests use that linked phone. Confirming one ticket from a booking of three returns one seat to sale and leaves two valid. Each further cancellation requires a new code. Purchase totals retain the original price.
+**Default cancellation.** In My Bookings, choose **Cancel booking**, then **Confirm cancellation**. An authenticated owner can also send a POST with no body (or an empty JSON object) to `/api/bookings/:id/cancel`. Before the event starts, this returns all remaining tickets, records status `cancelled` and restores seats once. No OTP or SMS setup is required. An unauthorised caller receives 401, another user's booking returns 404, and a started or already cancelled booking returns 409.
 
-**Reviewer cancellation walkthrough.** With the API running in local mode on a local demo or test database, book two tickets, open My Bookings, select one ticket to cancel, enter the current password when prompted, then choose **Get demo code**. Copy the six-digit code shown on that booking into **Demo code** and confirm. One ticket remains valid. The demo exercises expiry, one-time use and inventory changes using PostgreSQL. It does not send SMS or register a verified phone. Local email password recovery still uses the private outbox.
+**Optional verified quantity.** Set `$env:VERIFIED_CANCELLATION = "1"` in PowerShell or `export VERIFIED_CANCELLATION=1` in Bash before starting the API. Select **Choose quantity with verification**, then request and confirm the code. Local demo mode displays the code on screen. A partial cancellation leaves the remaining tickets confirmed and preserves the original purchase total. A subsequent full cancellation returns only the outstanding seats. This is an optional quantity workflow. Owners can always request full cancellation directly.
 
 **Real mobile delivery.** Configure an SMS-capable Twilio account and sender authorised for the destination. From the project root, copy `.env.sms.example` to the ignored `.env.sms`. Enter your Twilio account SID, auth token and sender in that private file. Keep the API terminal's existing `DATABASE_URL` and `JWT_SECRET`, stop the server, then restart it with:
 
 ```powershell
+$env:VERIFIED_CANCELLATION = "1"
 $env:OTP_MODE = "live"
 node --env-file=.env.sms apps/api/src/server.ts
 ```
@@ -82,7 +82,7 @@ Archiving a future event with confirmed tickets returns **409**. Cancelling retu
 
 ## How the booking code works
 
-React, Vite and Tailwind provide the frontend. Express and TypeScript handle HTTP requests, Zod validates input, and PostgreSQL stores the data. Follow a purchase from `apps/api/src/bookings/book.route.ts` through `bookTickets.ts` to the SQL in the feature repositories. The event row is locked before checking availability. The seat deduction and booking insert commit together. See the [design brief](ARCHITECTURE.md) for the original plan and [decision records](docs/adr/) for implemented choices.
+React, Vite and Tailwind provide the frontend. Tailwind utilities position the catalogue and booking badges, arrange the pass details and space form controls. Component CSS handles ticket perforations, artwork and 3D treatments. Express and TypeScript handle HTTP requests, Zod validates input, and PostgreSQL stores the data. Follow a purchase from `apps/api/src/bookings/book.route.ts` through `bookTickets.ts` to the SQL in the feature repositories. The event row is locked before checking availability. The seat deduction and booking insert commit together. See the [design brief](ARCHITECTURE.md) for the original plan and [decision records](docs/adr/) for implemented choices.
 
 ## Run the tests
 
@@ -99,7 +99,7 @@ npm --prefix tests/browser run install:browser
 npm --prefix tests/browser test
 ```
 
-The database tests use the dedicated tickets_test database. The browser test registers a temporary user, books two seats, cancels and verifies restored availability. It removes its fixtures. To view the detailed browser report, run `npm --prefix tests/browser run report`. The [test summary](docs/TEST-REPORT.md) records the observed suite results.
+The database tests use the dedicated tickets_test database. The browser test registers a temporary user, books two seats, cancels and verifies restored availability. It removes its fixtures. In Bash, set the same two test variables with `export OTP_MODE=local` and `export TEST_DATABASE_URL=postgresql://tickets:tickets_local@127.0.0.1:55432/tickets_test`, then run the npm commands above. To view the detailed browser report, run `npm --prefix tests/browser run report`. The [test summary](docs/TEST-REPORT.md) records the observed suite results.
 
 ## My AI Usage
 
@@ -107,4 +107,4 @@ I used ChatGPT/Codex throughout the assessment. It drafted substantial parts of 
 
 I applied the changes locally, ran the migrations against PostgreSQL, ran the integration and browser tests, and checked the customer flow in the browser. One example of the review process was a failed database test run: Docker Desktop's Linux engine was unavailable, the app returned connection errors, and the suite passed after the database was healthy. AI accelerated drafting, while running the code on my own machine exposed setup and integration issues that generated code alone could not verify.
 
-Assessment conversation records are collected in [prompts/](prompts/). Codex also implemented the quantity selection, recovery and SMS workflows, drew the interactive 3D stage in Canvas, and created the category poster treatments in CSS.
+Original AI session exports or share links are pending in [prompts/](prompts/). Codex also implemented the quantity selection, recovery and SMS workflows, helped create the interactive concert scenes, and created the category poster treatments in CSS.

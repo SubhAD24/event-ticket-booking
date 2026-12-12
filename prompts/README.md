@@ -1,3 +1,3 @@
-# Assessment AI records
+# AI session records
 
-Place the original exports of every AI conversation used for this assessment here, or list the approved public share links. Include planning, coding, debugging, design and review sessions. Keep the complete conversation in its original format. Follow the assessment's permitted redactions for credentials, personal information and local paths. If a tool cannot export its history, include a complete copy and identify the tool.
+Original session exports or assessment-permitted share links are pending. This directory currently contains no original transcripts. Sessions to account for include architecture, implementation, troubleshooting, visual design and review, including Stitch if used.

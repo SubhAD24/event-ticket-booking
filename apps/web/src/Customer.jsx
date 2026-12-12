@@ -264,7 +264,7 @@ export function Customer({ token, onExpired }) {
                     group={group}
                     index={idx}
                     token={token}
-                    localDemo={data.localDelivery}
+                    localDemo={data.localDelivery} verifiedCancellation={data.verifiedCancellation}
                     onExpired={onExpired}
                     settle={idx === 0 && notice === "Booking confirmed."}
                     onComplete={(msg) => {

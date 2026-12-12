@@ -27,19 +27,24 @@ export function cancelMyBooking(pool: Pool, userId: string, id: string, secret: 
     if (booking.status === "cancelled") return "ALREADY_CANCELLED";
     const window = await bookingWindow(tx, eventId);
     if (!window.open) return "EVENT_STARTED";
-    if (!proof) return "INVALID_CODE";
-    const verified = await consumeCode(tx,secret,userId,cancellationScope(mode,id),proof.challengeId,proof.code);
-    if (!verified) return "INVALID_CODE";
-    const remaining = booking.ticket_count-booking.cancelled_count-verified.quantity;
-    if (remaining<0) return "INVALID_QUANTITY";
-    if (mode === "sms") {
-      const phone = await tx.query("UPDATE users SET mobile=$2 WHERE id=$1 AND (mobile IS NULL OR mobile=$2)",[userId,verified.destination]);
-      if (!phone.rowCount) return "PHONE_CHANGED";
+    // Resolve the remaining quantity under both locks so concurrent retries cannot return seats twice.
+    const available = booking.ticket_count - booking.cancelled_count;
+    let quantity = available;
+    if (proof) {
+      const verified = await consumeCode(tx,secret,userId,cancellationScope(mode,id),proof.challengeId,proof.code);
+      if (!verified) return "INVALID_CODE";
+      quantity = verified.quantity;
+      if (quantity > available) return "INVALID_QUANTITY";
+      if (mode === "sms") {
+        const phone = await tx.query("UPDATE users SET mobile=$2 WHERE id=$1 AND (mobile IS NULL OR mobile=$2)",[userId,verified.destination]);
+        if (!phone.rowCount) return "PHONE_CHANGED";
+      }
     }
+    const remaining = available - quantity;
     const status = remaining===0 ? "cancelled" : "confirmed";
     await tx.query(`UPDATE bookings SET cancelled_count=cancelled_count+$2,status=$3,
-      cancelled_at=CASE WHEN $3='cancelled' THEN $4::timestamptz ELSE NULL END WHERE id=$1`,[id,verified.quantity,status,window.at]);
-    await setAvailableSeats(tx,eventId,event.seats_available+verified.quantity);
-    return {id,status,remainingTickets:remaining,cancelledNow:verified.quantity};
+      cancelled_at=CASE WHEN $3='cancelled' THEN $4::timestamptz ELSE NULL END WHERE id=$1`,[id,quantity,status,window.at]);
+    await setAvailableSeats(tx,eventId,event.seats_available+quantity);
+    return {id,status,remainingTickets:remaining,cancelledNow:quantity};
   });
 }

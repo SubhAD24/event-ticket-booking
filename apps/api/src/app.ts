@@ -12,7 +12,7 @@ import { registerCustomer, registrationBody } from "./identity/register.ts";
 
 import { authenticate, loginBody } from "./identity/login.ts";
 
-export function createApp(pool: Pool, jwtSecret: Uint8Array, send: Delivery = deliver) {
+export function createApp(pool: Pool, jwtSecret: Uint8Array, send: Delivery = deliver, verifiedCancellation = process.env.VERIFIED_CANCELLATION === "1") {
   const app = express();
   app.disable("x-powered-by");
   app.use((_req, res, next) => {
@@ -57,7 +57,7 @@ export function createApp(pool: Pool, jwtSecret: Uint8Array, send: Delivery = de
   app.use("/api/auth", staffRegistrationRoutes(pool,jwtSecret));
   app.use("/api/auth", recoveryRoutes(pool,jwtSecret,send));
   app.use("/api/events", eventRoutes(pool, jwtSecret));
-  app.use("/api/bookings", bookingsRoutes(pool, jwtSecret, send));
+  app.use("/api/bookings", bookingsRoutes(pool, jwtSecret, send, verifiedCancellation));
   const handleError: ErrorRequestHandler = (error, _req, res, next) => {
     if (res.headersSent) return next(error);
     const status = error.type === "entity.parse.failed" ? 400 : error.type === "entity.too.large" ? 413 : 500;

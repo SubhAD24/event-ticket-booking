@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { request } from "./api.js";
 
-export function Cancellation({ item, token, complete, onExpired, localDemo }) {
+export function Cancellation({ item, token, complete, onExpired, localDemo, verifiedCancellation }) {
+  const [verified,setVerified] = useState(false);
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [challenge, setChallenge] = useState(null);
@@ -15,7 +16,10 @@ export function Cancellation({ item, token, complete, onExpired, localDemo }) {
     setBusy(true);
     setError("");
     try {
-      if (challenge) {
+      if (!verified) {
+        const { booking } = await request(base, {token, method:"POST"});
+        complete(booking.cancelledNow + " ticket(s) cancelled.");
+      } else if (challenge) {
         const { booking } = await request(base, {
           token,
           body: { challengeId: challenge.challengeId, code: fields.code },
@@ -62,7 +66,11 @@ export function Cancellation({ item, token, complete, onExpired, localDemo }) {
 
   return (
     <form onSubmit={submit} className="grid gap-3">
-      {challenge ? (
+      {!verified ? <div className="flex flex-col items-start gap-3">
+        <p>Cancel all {item.remainingTickets} remaining ticket(s) for this booking?</p>
+        {verifiedCancellation && <button type="button" className="plain" disabled={busy}
+          onClick={()=>{setVerified(true);setError("");}}>Choose quantity with verification</button>}
+      </div> : challenge ? (
         <>
           {challenge.demoCode ? (
             <p role="status">
@@ -131,8 +139,8 @@ export function Cancellation({ item, token, complete, onExpired, localDemo }) {
         </>
       )}
       {error && <p role="alert">{error}</p>}
-      <button disabled={busy || !valid}>
-        {challenge ? "Confirm cancellation" : localDemo ? "Get demo code" : "Send SMS code"}
+      <button disabled={busy || (verified && !valid)}>
+        {!verified || challenge ? "Confirm cancellation" : localDemo ? "Get demo code" : "Send SMS code"}
       </button>
       {challenge && (
         <button
@@ -153,6 +161,8 @@ export function Cancellation({ item, token, complete, onExpired, localDemo }) {
         disabled={busy}
         onClick={() => {
           setOpen(false);
+          setVerified(false);
+          setQuantity(1);
           setChallenge(null);
           setError("");
         }}

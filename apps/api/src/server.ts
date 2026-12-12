@@ -4,7 +4,7 @@ import { createApp } from "./app.ts";
 
 import { loadJwtSecret } from "./identity/login.ts";
 
-checkSmsSettings(process.env);
+if (process.env.VERIFIED_CANCELLATION === "1") checkSmsSettings(process.env);
 const jwtSecret = loadJwtSecret(process.env.JWT_SECRET);
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error("Set DATABASE_URL before starting the API");

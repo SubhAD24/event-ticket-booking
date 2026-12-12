@@ -34,7 +34,7 @@ function post(path: string, data: object, token?: string) {
   });
 }
 beforeAll(async () => {
-  server = createApp(pool, randomBytes(32), async m=>{codes.set(m.id,m.code);}).listen(0, "127.0.0.1");
+  server = createApp(pool, randomBytes(32), async m=>{codes.set(m.id,m.code);}, true).listen(0, "127.0.0.1");
   await once(server, "listening");
   base = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
   const hash = await hashPassword(password);
@@ -279,6 +279,9 @@ test("partial cancellation requires a fresh code and restores only the selected 
     expect((await post(path,proof,customer)).status).toBe(400);
     expect((await (await history(customer)).json()).items[0]).toMatchObject({remainingTickets:1,cancelledTickets:1,cancellable:true});
     expect((await pool.query("SELECT seats_available FROM events WHERE id=$1",[event])).rows[0].seats_available).toBe(2);
+    const full = await post(path,{},customer);
+    expect((await full.json()).booking).toMatchObject({status:"cancelled",cancelledNow:1,remainingTickets:0});
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1",[event])).rows[0].seats_available).toBe(3);
   });
 });
 
