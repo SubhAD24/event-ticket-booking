@@ -296,3 +296,28 @@ test("five wrong codes or an expired code leave inventory and tickets unchanged"
     expect((await pool.query("SELECT seats_available FROM events WHERE id=$1",[event])).rows[0].seats_available).toBe(1);
   });
 });
+
+test("bare owner POST cancels the entire booking exactly once without a code", async () => {
+  await withBookingEvent(1, async eventId => {
+    const id = await purchaseTwo(eventId);
+    const cancel = () => fetch(base + "/api/bookings/" + id + "/cancel", {
+      method: "POST", headers: { authorization: "Bearer " + customer }
+    });
+    const replies = await Promise.all([cancel(), cancel()]);
+    expect(replies.map(r => r.status).sort()).toEqual([200, 409]);
+    expect((await replies.find(r => r.ok)!.json()).booking).toMatchObject({
+      id, status: "cancelled", cancelledNow: 2, remainingTickets: 0
+    });
+    expect((await pool.query("SELECT seats_available FROM events WHERE id=$1", [eventId])).rows[0].seats_available).toBe(3);
+  });
+});
+
+test("malformed verification or quantity alone cannot trigger full cancellation", async () => {
+  await withBookingEvent(1, async eventId => {
+    const id = await purchaseTwo(eventId);
+    for (const body of [{quantity: 1}, {code: "123456"}, []]) {
+      expect((await post("/api/bookings/" + id + "/cancel", body, customer)).status).toBe(400);
+    }
+    expect((await (await history(customer)).json()).items[0]).toMatchObject({id, remainingTickets: 2});
+  });
+});
