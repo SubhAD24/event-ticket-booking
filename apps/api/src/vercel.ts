@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
-import { createPool } from "../apps/api/src/db/pool.ts";
-import { createApp } from "../apps/api/src/app.ts";
-import { loadJwtSecret } from "../apps/api/src/identity/login.ts";
-import { checkSmsSettings } from "../apps/api/src/verification/cancellationDelivery.ts";
+import { createPool } from "./db/pool.ts";
+import { createApp } from "./app.ts";
+import { loadJwtSecret } from "./identity/login.ts";
+import { checkSmsSettings } from "./verification/cancellationDelivery.ts";
 
 let cachedHandler: ((req: Request, res: Response) => unknown) | null = null;
 
