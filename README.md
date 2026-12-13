@@ -2,6 +2,9 @@
 
 Ticket Desk is a full-stack event booking app built for the Incubyte apprenticeship assessment. A customer can find an upcoming event, choose tickets, view the booked price and cancel before the event starts. An organiser can create events, edit details, increase capacity and archive events.
 
+- **Live App (Customer):** https://event-ticket-booking-ten-lime.vercel.app
+- **Live Admin Console:** https://event-ticket-booking-ten-lime.vercel.app/admin
+
 ## Local reviewer setup
 
 **Node.js 24**, npm and Docker are required. Run these commands in the repository root.
