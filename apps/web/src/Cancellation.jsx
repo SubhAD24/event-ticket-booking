@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { request } from "./api.js";
 
-export function Cancellation({ item, token, complete, onExpired, localDemo, verifiedCancellation }) {
-  const [verified,setVerified] = useState(false);
+export function Cancellation({ item, token, complete, onExpired, localDemo }) {
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [challenge, setChallenge] = useState(null);
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const base = "/bookings/" + item.id + "/cancel";
@@ -16,10 +16,7 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
     setBusy(true);
     setError("");
     try {
-      if (!verified) {
-        const { booking } = await request(base, {token, method:"POST", body:{}});
-        complete(booking.cancelledNow + " ticket(s) cancelled.");
-      } else if (challenge) {
+      if (challenge) {
         const { booking } = await request(base, {
           token,
           body: { challengeId: challenge.challengeId, code: fields.code },
@@ -48,7 +45,7 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
 
   if (!open) {
     return (
-      <button className="plain cancel-trigger" onClick={() => {setVerified(Boolean(verifiedCancellation)); setQuantity(1); setError(""); setOpen(true);}}>
+      <button className="plain cancel-trigger" onClick={() => setOpen(true)}>
         Cancel booking
       </button>
     );
@@ -66,16 +63,20 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
 
   return (
     <form onSubmit={submit} className="grid gap-3">
-      {!verified ? <div className="flex flex-col items-start gap-3">
-        <p>Cancel all {item.remainingTickets} remaining ticket(s) for this booking?</p>
-        {verifiedCancellation && <button type="button" className="plain" disabled={busy}
-          onClick={()=>{setVerified(true);setError("");}}>Choose quantity with verification</button>}
-      </div> : challenge ? (
+      {challenge ? (
         <>
           {challenge.demoCode ? (
             <p role="status">
               Local demo code: <strong data-testid="demo-code">{challenge.demoCode}</strong>. Enter
-              it below to cancel {quantity} ticket(s).
+              it below to cancel {quantity} ticket(s).{" "}
+              <button
+                type="button"
+                className="plain"
+                style={{ padding: "2px 8px", minHeight: "28px", fontSize: "0.78rem" }}
+                onClick={() => setCode(challenge.demoCode)}
+              >
+                Fill code
+              </button>
             </p>
           ) : (
             <p>
@@ -87,6 +88,8 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
             {challenge.demoCode ? "Demo code" : "SMS code"}
             <input
               name="code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]{6}"
@@ -96,19 +99,41 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
         </>
       ) : (
         <>
-          <button type="button" className="plain" disabled={busy} onClick={()=>{setVerified(false);setError("");}}>Cancel all remaining tickets</button>
+          {item.remainingTickets > 1 && (
+            <div className="cancel-qty-picks" role="group" aria-label="Quick select tickets to cancel">
+              {Array.from({ length: Math.min(item.remainingTickets, 6) }, (_, i) => i + 1).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="cancel-qty-pill"
+                  aria-pressed={selected === n}
+                  onClick={() => setQuantity(n)}
+                >
+                  {n}
+                </button>
+              ))}
+              {item.remainingTickets > 6 && (
+                <button
+                  type="button"
+                  className="cancel-qty-pill"
+                  aria-pressed={selected === item.remainingTickets}
+                  onClick={() => setQuantity(item.remainingTickets)}
+                >
+                  All ({item.remainingTickets})
+                </button>
+              )}
+            </div>
+          )}
           <label>
             Tickets to cancel
-            {item.remainingTickets <= 100 ? (
-              <select value={quantity} onChange={e => setQuantity(e.target.value)}>
-                {Array.from({length:item.remainingTickets}, (_, i) => (
-                  <option key={i+1} value={i+1}>{i+1}</option>
-                ))}
-              </select>
-            ) : (
-              <input type="number" min="1" max={item.remainingTickets} value={quantity}
-                onChange={e => setQuantity(e.target.value)} required />
-            )}
+            <input
+              type="number"
+              min="1"
+              max={item.remainingTickets}
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              required
+            />
           </label>
           <small>
             {valid
@@ -142,8 +167,8 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
         </>
       )}
       {error && <p role="alert">{error}</p>}
-      <button disabled={busy || (verified && !valid)}>
-        {!verified || challenge ? "Confirm cancellation" : localDemo ? "Get demo code" : "Send SMS code"}
+      <button disabled={busy || !valid}>
+        {challenge ? "Confirm cancellation" : localDemo ? "Get demo code" : "Send SMS code"}
       </button>
       {challenge && (
         <button
@@ -152,6 +177,7 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
           disabled={busy}
           onClick={() => {
             setChallenge(null);
+            setCode("");
             setError("");
           }}
         >
@@ -164,9 +190,8 @@ export function Cancellation({ item, token, complete, onExpired, localDemo, veri
         disabled={busy}
         onClick={() => {
           setOpen(false);
-          setVerified(false);
-          setQuantity(1);
           setChallenge(null);
+          setCode("");
           setError("");
         }}
       >
