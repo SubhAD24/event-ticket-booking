@@ -1216,8 +1216,8 @@ async function ensureSchemaAndSeed(pool) {
   const { rows } = await pool.query(
     "SELECT to_regclass('public.events') AS tbl"
   );
-  if (!rows[0]?.tbl) {
-    await pool.query(`
+  if (rows[0]?.tbl) return;
+  await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         email text UNIQUE NOT NULL,
@@ -1273,7 +1273,6 @@ async function ensureSchemaAndSeed(pool) {
       CREATE INDEX IF NOT EXISTS bookings_user_history ON bookings (user_id, booked_at DESC, id DESC);
       CREATE INDEX IF NOT EXISTS bookings_confirmed_event ON bookings (event_id) WHERE status = 'confirmed';
     `);
-  }
   const countRes = await pool.query("SELECT COUNT(*)::int AS total FROM events");
   if ((countRes.rows[0]?.total ?? 0) === 0) {
     await pool.query(`

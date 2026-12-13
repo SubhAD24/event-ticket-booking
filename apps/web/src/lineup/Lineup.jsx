@@ -82,9 +82,9 @@ export function LineupCard({ item, buy, pending, index = 0 }) {
           <img
             src={src}
             alt=""
-            loading={index < 4 ? "eager" : "lazy"}
+            loading={index < 6 ? "eager" : "lazy"}
             fetchPriority={index < 4 ? "high" : "auto"}
-            decoding="async"
+            decoding={index < 6 ? "sync" : "async"}
             width="512"
             height="512"
           />

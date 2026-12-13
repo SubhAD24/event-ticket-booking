@@ -15,6 +15,7 @@ export function HoloCard({ className = "", children, settle = false, maxTilt = 4
     targetGy: 50,
     targetGlare: 0,
     raf: 0,
+    rect: null,
   });
 
   useEffect(() => {
@@ -67,12 +68,18 @@ export function HoloCard({ className = "", children, settle = false, maxTilt = 4
     }
   }
 
+  function handleEnter(e) {
+    if (e.pointerType !== "mouse") return;
+    const el = ref.current;
+    if (el) state.current.rect = el.getBoundingClientRect();
+  }
+
   function handleMove(e) {
-    if (e.pointerType === "touch") return;
+    if (e.pointerType !== "mouse") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const el = ref.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
+    const rect = state.current.rect || (state.current.rect = el.getBoundingClientRect());
     const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
     const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
     state.current.targetRy = (px - 0.5) * maxTilt * 2;
@@ -84,6 +91,7 @@ export function HoloCard({ className = "", children, settle = false, maxTilt = 4
   }
 
   function handleLeave() {
+    state.current.rect = null;
     state.current.targetRx = 0;
     state.current.targetRy = 0;
     state.current.targetGlare = 0;
@@ -95,6 +103,7 @@ export function HoloCard({ className = "", children, settle = false, maxTilt = 4
       ref={ref}
       style={style}
       className={`holo-card ${settle ? "ticket-settle " : ""}${className}`.trim()}
+      onPointerEnter={handleEnter}
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
     >

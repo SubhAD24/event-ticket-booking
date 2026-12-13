@@ -55,8 +55,9 @@ function ManageCard({ item, index, busy, edit, archiving, askArchive, mutate }) 
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            const seats = Number(new FormData(e.currentTarget).get("seats"));
-            mutate(path + "/add-seats", "POST", { seats }, "Seats added.");
+            const formEl = e.currentTarget;
+            const seats = Number(new FormData(formEl).get("seats"));
+            mutate(path + "/add-seats", "POST", { seats }, "Seats added.", () => formEl.reset());
           }}
         >
           <label>
@@ -86,7 +87,6 @@ export function Admin({ token, onExpired }) {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    setData(null);
     setError("");
     request("/events?page=" + page, { token, signal: ctrl.signal })
       .then((result) => {
@@ -102,7 +102,7 @@ export function Admin({ token, onExpired }) {
     return () => ctrl.abort();
   }, [token, page, version]);
 
-  async function mutate(path, method, body, message) {
+  async function mutate(path, method, body, message, onDone) {
     if (saving.current) return;
     saving.current = true;
     setBusy(true);
@@ -110,6 +110,7 @@ export function Admin({ token, onExpired }) {
     setNotice("");
     try {
       await request(path, { token, method, body });
+      onDone?.();
       setForm(null);
       askArchive("");
       setNotice(message);

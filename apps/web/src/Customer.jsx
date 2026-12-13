@@ -37,9 +37,9 @@ export function Customer({ token, onExpired }) {
   const [bookingFilter, setBookingFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
-  const [snapshot, setSnapshot] = useState(null);
-  const requestKey = JSON.stringify([view, query, page, version]);
-  const data = snapshot?.key === requestKey ? snapshot.value : null;
+  const [cache, setCache] = useState({});
+  const viewKey = view === "discover" ? `discover:${query}:${page}` : "bookings";
+  const data = cache[viewKey] || null;
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
@@ -49,7 +49,6 @@ export function Customer({ token, onExpired }) {
     const ctrl = new AbortController();
     const refresh = () => setVersion((v) => v + 1);
     let timer;
-    setSnapshot(null);
     setError("");
     const params = new URLSearchParams(query);
     params.set("page", String(page));
@@ -59,7 +58,7 @@ export function Customer({ token, onExpired }) {
     })
       .then((result) => {
         if (ctrl.signal.aborted) return;
-        setSnapshot({ key: requestKey, value: result });
+        setCache((prev) => ({ ...prev, [viewKey]: result }));
         if (discover && result.items.length) {
           const delay = Date.parse(result.items[0].startsAt) - Date.parse(result.serverTime);
           timer = setTimeout(refresh, Math.min(2147483647, Math.max(200, delay + 100)));
@@ -71,11 +70,9 @@ export function Customer({ token, onExpired }) {
           else setError(err.message);
         }
       });
-    if (discover) window.addEventListener("focus", refresh);
     return () => {
       ctrl.abort();
       clearTimeout(timer);
-      window.removeEventListener("focus", refresh);
     };
   }, [token, view, query, page, version]);
 

@@ -1,10 +1,10 @@
 .gig-grid,.ticket-grid:has(>.gig-card){display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:clamp(14px,2vw,26px);align-items:stretch}
 :where(.gig-card){--accent:#ffbc62}
-.gig-card{isolation:isolate;content-visibility:auto;contain-intrinsic-size:320px 440px;border:1px solid color-mix(in srgb,var(--accent) 34%,#674759);border-radius:20px;overflow:hidden;background:linear-gradient(145deg,#311c2f,#211422);color:#fff3e3;display:flex;flex-direction:column;min-width:0;margin:0;box-shadow:0 14px 34px rgba(10,3,15,.44),inset 0 1px 0 rgba(255,255,255,.08)}
+.gig-card{isolation:isolate;border:1px solid color-mix(in srgb,var(--accent) 34%,#674759);border-radius:20px;overflow:hidden;background:linear-gradient(145deg,#311c2f,#211422);color:#fff3e3;display:flex;flex-direction:column;min-width:0;margin:0;box-shadow:0 14px 34px rgba(10,3,15,.44),inset 0 1px 0 rgba(255,255,255,.08)}
 .gig-card:only-child{max-width:460px;width:100%}
 .gig-comedy{--accent:#debdff}.gig-baul{--accent:#ffce62}.gig-dhol{--accent:#77e8de}.gig-dance{--accent:#ffaebd}.gig-cricket{--accent:#a9e8a2}.gig-sitar{--accent:#f59e0b}.gig-qawwali{--accent:#fbbf24}.gig-tabla{--accent:#fb923c}.gig-chhau{--accent:#ff8c42}.gig-theatre{--accent:#f472b6}.gig-conference{--accent:#a78bfa}.gig-indietech{--accent:#34d399}.gig-kabaddi{--accent:#38bdf8}.gig-marathon{--accent:#f97316}.gig-print{--accent:#e89b6c}
 
-.gig-photo{position:relative;isolation:isolate;height:clamp(220px,21vw,310px);overflow:hidden;background:repeating-radial-gradient(ellipse at 90% 0,#763779 0 12px,#341742 13px 23px,#d75269 24px 25px)}
+.gig-photo{position:relative;isolation:isolate;height:clamp(220px,21vw,310px);overflow:hidden;background:#231425}
 .gig-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;z-index:-2}
 .gig-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#180b1bfa,#15081988 34%,transparent 68%);z-index:-1}
 .gig-photo h2{position:absolute;bottom:16px;left:18px;right:18px;font:850 clamp(1.68rem,2.45vw,2.6rem)/1.01 system-ui;color:#fffaed;letter-spacing:-.05em;margin:0;overflow-wrap:anywhere;text-shadow:0 2px 14px #120416cc}
