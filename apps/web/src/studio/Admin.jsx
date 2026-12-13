@@ -12,7 +12,7 @@ function ManageCard({ item, index, busy, edit, archiving, askArchive, mutate }) 
 
   return (
     <HoloCard className={`studio-card gig-${style}`} style={{ "--stagger": index }}>
-      <ShowPoster name={item.name} category={item.category} code={item.eventCode} />
+      <ShowPoster name={item.name} category={item.category} code={item.eventCode} eager={index < 4} />
       <ShowDetails
         venue={item.venue}
         start={item.startsAt}

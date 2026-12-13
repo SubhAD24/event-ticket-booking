@@ -483,15 +483,14 @@ summary:hover {
 
 .holo-card {
   position: relative;
-  transform-style: preserve-3d;
   transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition:
     border-color 0.26s ease,
     box-shadow 0.28s ease;
-  will-change: transform;
 }
 
 .holo-card:hover {
+  will-change: transform;
   border-color: rgba(156, 246, 228, 0.34);
   box-shadow:
     0 26px 54px rgba(0, 0, 0, 0.54),
@@ -519,8 +518,7 @@ summary:hover {
   justify-content: space-between;
   border-radius: 20px;
   border: 1px solid var(--border-hairline);
-  background: linear-gradient(128deg, rgba(21, 26, 48, 0.82), rgba(11, 15, 29, 0.88));
-  backdrop-filter: blur(22px) saturate(140%);
+  background: linear-gradient(128deg, rgba(21, 26, 48, 0.92), rgba(11, 15, 29, 0.96));
   overflow: hidden;
   box-shadow:
     0 18px 42px rgba(0, 0, 0, 0.4),

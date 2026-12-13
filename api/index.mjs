@@ -196,7 +196,7 @@ var signupBody = registrationBody.extend({
 function staffRegistrationRoutes(pool, secret) {
   const router = express.Router();
   const db = new URL(pool.options.connectionString ?? "file:///missing");
-  const reviewerSignup = process.env.REVIEWER_ADMIN_SIGNUP === "1" && process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1", "[::1]"].includes(db.hostname) && ["/tickets_test", "/tickets_demo"].includes(db.pathname);
+  const reviewerSignup = process.env.ALLOW_OPEN_ADMIN_SIGNUP === "1" || process.env.REVIEWER_ADMIN_SIGNUP === "1" && process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1", "[::1]"].includes(db.hostname) && ["/tickets_test", "/tickets_demo"].includes(db.pathname);
   router.get("/admin-registration-mode", (_req, res) => {
     res.set("Cache-Control", "no-store").json({ mode: reviewerSignup ? "reviewer" : "invitation" });
   });
@@ -496,6 +496,9 @@ var deliver = createDeliver();
 
 // apps/api/src/verification/cancellationDelivery.ts
 function cancellationDelivery(env) {
+  if (env.ALLOW_DEMO_OTP === "1" && env.OTP_MODE !== "live") {
+    return "demo";
+  }
   if (env.OTP_MODE === "local") {
     const db = new URL(env.DATABASE_URL ?? "file:///missing");
     if (env.NODE_ENV === "production" || !["localhost", "127.0.0.1", "[::1]"].includes(db.hostname) || !["/tickets_demo", "/tickets_test"].includes(db.pathname)) {

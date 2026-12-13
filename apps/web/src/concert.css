@@ -1,10 +1,10 @@
 /* Atmospheric backdrop for signed-in & login views */
 .customer-workspace,.staff-workspace{--accent:#ffc26f;--border-accent:rgba(255,194,111,.42)}
 .ambient-aura{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-.aura-orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.38}
-.aura-1{width:min(55vw,640px);height:min(55vw,640px);top:-14%;right:-8%;background:radial-gradient(circle,#7c2d68,transparent 68%)}
-.aura-2{width:min(48vw,560px);height:min(48vw,560px);bottom:-16%;left:-10%;background:radial-gradient(circle,#9c4d1f,transparent 70%);opacity:.28}
-.aura-3{width:min(40vw,460px);height:min(40vw,460px);top:42%;left:45%;background:radial-gradient(circle,#1e5f58,transparent 70%);opacity:.22}
+.aura-orb{position:absolute;border-radius:50%;opacity:.35}
+.aura-1{width:min(55vw,640px);height:min(55vw,640px);top:-14%;right:-8%;background:radial-gradient(circle,rgba(124,45,104,.55),transparent 68%)}
+.aura-2{width:min(48vw,560px);height:min(48vw,560px);bottom:-16%;left:-10%;background:radial-gradient(circle,rgba(156,77,31,.48),transparent 70%);opacity:.28}
+.aura-3{width:min(40vw,460px);height:min(40vw,460px);top:42%;left:45%;background:radial-gradient(circle,rgba(30,95,88,.45),transparent 70%);opacity:.22}
 
 /* Hero stage & 3D holographic Admit One pass */
 .rang-stage{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(460px,64vh,640px);width:100%;container-type:inline-size;border-radius:22px;border:1px solid rgba(255,212,158,.24);background:#330d35;color:#fff1cf;box-shadow:0 26px 64px rgba(10,3,16,.55),inset 0 1px 0 rgba(255,255,255,.14)}
@@ -71,7 +71,7 @@ main.customer-workspace{max-width:1370px;padding-inline:clamp(16px,4vw,64px)}
 .customer-workspace .vista-copy,.customer-workspace .rang-copy{width:56%;padding:clamp(18px,3vw,42px);box-sizing:border-box;z-index:1}
 .customer-workspace .vista h1{padding:0;margin:0;width:auto;color:#fff4da;font:850 clamp(2.15rem,5vw,4.6rem)/.94 system-ui;letter-spacing:-.07em}
 .customer-workspace .vista p{margin:.85rem 0 0;color:#ffe2be;line-height:1.35}
-.customer-workspace .rang-next{display:inline-flex;align-items:center;gap:8px;margin-top:1rem;padding:7px 14px;border-radius:999px;background:rgba(24,10,27,.64);border:1px solid rgba(255,199,112,.38);color:#ffdfb5;font-size:.88rem;font-weight:620;backdrop-filter:blur(8px)}
+.customer-workspace .rang-next{display:inline-flex;align-items:center;gap:8px;margin-top:1rem;padding:7px 14px;border-radius:999px;background:rgba(24,10,27,.84);border:1px solid rgba(255,199,112,.38);color:#ffdfb5;font-size:.88rem;font-weight:620}
 .customer-workspace .rang-next::before{content:"";width:8px;height:8px;border-radius:50%;background:#79f2be;box-shadow:0 0 10px #79f2be;flex-shrink:0}
 .customer-workspace .chip.active{background:#ffc571;color:#2a1326;border-color:#ffc571}
 .customer-workspace .notice{background:#233d35;border:1px solid #528470;color:#d6ffeb}

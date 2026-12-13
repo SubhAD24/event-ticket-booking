@@ -15,7 +15,7 @@
 .studio-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,25px)}
 :where(.studio-card,.studio-preview-pass){--accent:#ffbc62}
 .studio-card,.studio-preview-pass{--tint:var(--accent);min-width:0;border:1px solid color-mix(in srgb,var(--accent) 36%,var(--stroke));border-radius:20px;overflow:hidden;background:linear-gradient(145deg,#361f34,#221523);box-shadow:0 14px 34px rgba(10,3,15,.44),inset 0 1px 0 rgba(255,255,255,.08)}
-.studio-card{display:flex;flex-direction:column}
+.studio-card{display:flex;flex-direction:column;content-visibility:auto;contain-intrinsic-size:320px 440px}
 .studio-photo{position:relative;isolation:isolate;overflow:hidden;min-height:210px;aspect-ratio:1.58;background:repeating-radial-gradient(ellipse at 95% 90%,#844175 0 12px,#49234e 13px 26px,#eb9e82 27px 29px);display:flex;flex-direction:column;justify-content:space-between;padding:15px;box-sizing:border-box}
 .studio-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;z-index:-2}
 .studio-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#160b1af5,#18091b77 32%,transparent 68%);z-index:-1}

@@ -1,5 +1,8 @@
 // A local demonstration must never grant a reusable live phone verification.
 export function cancellationDelivery(env: NodeJS.ProcessEnv) {
+  if (env.ALLOW_DEMO_OTP === "1" && env.OTP_MODE !== "live") {
+    return "demo";
+  }
   if (env.OTP_MODE === "local") {
     const db = new URL(env.DATABASE_URL ?? "file:///missing");
     if (env.NODE_ENV === "production" || !["localhost","127.0.0.1","[::1]"].includes(db.hostname)

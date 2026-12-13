@@ -11,11 +11,21 @@ const date = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 
-export function ShowPoster({ name, category, code }) {
+export function ShowPoster({ name, category, code, eager = false }) {
   const { style, src } = eventArtwork({ name, category });
   return (
     <div className={`studio-photo gig-${style}`}>
-      {src && <img src={src} loading="eager" decoding="async" alt="" width="512" height="512" />}
+      {src && (
+        <img
+          src={src}
+          loading={eager ? "eager" : "lazy"}
+          fetchPriority={eager ? "high" : "auto"}
+          decoding="async"
+          alt=""
+          width="512"
+          height="512"
+        />
+      )}
       <div className="studio-tags">
         <span>{category || "Event"}</span>
         {code && <small>{code}</small>}

@@ -1,6 +1,6 @@
 .gig-grid,.ticket-grid:has(>.gig-card){display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:clamp(14px,2vw,26px);align-items:stretch}
 :where(.gig-card){--accent:#ffbc62}
-.gig-card{isolation:isolate;border:1px solid color-mix(in srgb,var(--accent) 34%,#674759);border-radius:20px;overflow:hidden;background:linear-gradient(145deg,#311c2f,#211422);color:#fff3e3;display:flex;flex-direction:column;min-width:0;margin:0;box-shadow:0 14px 34px rgba(10,3,15,.44),inset 0 1px 0 rgba(255,255,255,.08)}
+.gig-card{isolation:isolate;content-visibility:auto;contain-intrinsic-size:320px 440px;border:1px solid color-mix(in srgb,var(--accent) 34%,#674759);border-radius:20px;overflow:hidden;background:linear-gradient(145deg,#311c2f,#211422);color:#fff3e3;display:flex;flex-direction:column;min-width:0;margin:0;box-shadow:0 14px 34px rgba(10,3,15,.44),inset 0 1px 0 rgba(255,255,255,.08)}
 .gig-card:only-child{max-width:460px;width:100%}
 .gig-comedy{--accent:#debdff}.gig-baul{--accent:#ffce62}.gig-dhol{--accent:#77e8de}.gig-dance{--accent:#ffaebd}.gig-cricket{--accent:#a9e8a2}.gig-sitar{--accent:#f59e0b}.gig-qawwali{--accent:#fbbf24}.gig-tabla{--accent:#fb923c}.gig-chhau{--accent:#ff8c42}.gig-theatre{--accent:#f472b6}.gig-conference{--accent:#a78bfa}.gig-indietech{--accent:#34d399}.gig-kabaddi{--accent:#38bdf8}.gig-marathon{--accent:#f97316}.gig-print{--accent:#e89b6c}
 
@@ -12,7 +12,7 @@
 .gig-top-badges{position:absolute;inset:14px 14px auto;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:2}
 .gig-type{position:relative;border-radius:6px;background:var(--accent);color:#261221;padding:4px 9px;letter-spacing:.1em;text-transform:uppercase;font:800 11px/1.35 system-ui;box-shadow:0 4px 14px rgba(0,0,0,.32)}
 .gig-photo>.gig-type{position:absolute;left:15px;top:15px}
-.gig-status-pill{border-radius:999px;padding:4px 10px;font:750 10.5px/1.3 system-ui;letter-spacing:.07em;text-transform:uppercase;backdrop-filter:blur(8px);box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.gig-status-pill{border-radius:999px;padding:4px 10px;font:750 10.5px/1.3 system-ui;letter-spacing:.07em;text-transform:uppercase;box-shadow:0 4px 12px rgba(0,0,0,.35)}
 .gig-status-pill.hot{background:rgba(46,16,28,.85);border:1px solid #ff9a76;color:#ffd0b3}
 .gig-status-pill.free{background:rgba(16,46,37,.85);border:1px solid #68e0b2;color:#b8ffe4}
 .gig-status-pill.sold{background:rgba(36,16,28,.88);border:1px solid #d46a84;color:#ffbecb}
@@ -70,7 +70,7 @@
 .booking-pass{border-color:color-mix(in srgb,var(--accent) 42%,#674759);box-shadow:0 14px 34px rgba(10,3,15,.46),inset 0 1px 0 rgba(255,255,255,.08)}
 .booking-pass .gig-photo{height:clamp(195px,18vw,250px)}
 .booking-top-badges{position:absolute;inset:14px 14px auto;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:2}
-.booking-top-badges .status-badge{backdrop-filter:blur(10px);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.booking-top-badges .status-badge{box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .booking-pass-pill{border-radius:6px;background:var(--accent);color:#261321;padding:4px 9px;font:800 11px/1.35 system-ui;letter-spacing:.09em;text-transform:uppercase;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .booking-body{display:flex;flex-direction:column;gap:10px;padding:16px 18px 18px;flex:1}
 .booking-body time{color:var(--accent);font:700 .86rem/1.4 system-ui}

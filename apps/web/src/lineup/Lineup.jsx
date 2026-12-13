@@ -78,7 +78,17 @@ export function LineupCard({ item, buy, pending, index = 0 }) {
   return (
     <HoloCard className={"gig-card gig-" + style} style={{ "--stagger": index }}>
       <div className="gig-photo">
-        {src && <img src={src} alt="" loading="eager" decoding="async" width="512" height="512" />}
+        {src && (
+          <img
+            src={src}
+            alt=""
+            loading={index < 4 ? "eager" : "lazy"}
+            fetchPriority={index < 4 ? "high" : "auto"}
+            decoding="async"
+            width="512"
+            height="512"
+          />
+        )}
         <div className="gig-top-badges">
           <span className="gig-type">{item.category}</span>
           {item.soldOut ? (

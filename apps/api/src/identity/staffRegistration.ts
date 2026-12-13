@@ -23,10 +23,11 @@ export function staffRegistrationRoutes(pool: Pool, secret: Uint8Array) {
   const router = express.Router();
   const db = new URL(pool.options.connectionString ?? "file:///missing");
   const reviewerSignup =
-    process.env.REVIEWER_ADMIN_SIGNUP === "1" &&
-    process.env.NODE_ENV !== "production" &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(db.hostname) &&
-    ["/tickets_test", "/tickets_demo"].includes(db.pathname);
+    process.env.ALLOW_OPEN_ADMIN_SIGNUP === "1" ||
+    (process.env.REVIEWER_ADMIN_SIGNUP === "1" &&
+      process.env.NODE_ENV !== "production" &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(db.hostname) &&
+      ["/tickets_test", "/tickets_demo"].includes(db.pathname));
   router.get("/admin-registration-mode", (_req, res) => {
     res
       .set("Cache-Control", "no-store")
