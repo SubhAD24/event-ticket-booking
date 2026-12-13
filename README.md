@@ -43,19 +43,12 @@ Open http://127.0.0.1:5173 for customer registration or http://127.0.0.1:5173/ad
 
 ## Cloud deployment (Vercel)
 
-[vercel.json](vercel.json) and [api/index.ts](api/index.ts) deploy the Vite frontend (`apps/web/dist`) and Express API (`/api/*`) together on a single origin with SPA routing for `/events` and `/admin`.
+[vercel.json](vercel.json) and [apps/api/src/vercel.ts](apps/api/src/vercel.ts) (bundled to [api/index.mjs](api/index.mjs)) deploy the Vite frontend (`apps/web/dist`) and Express API (`/api/*`) together on a single origin with SPA routing for `/events` and `/admin`.
 
-1. Connect `SubhAD24/event-ticket-booking` in Vercel (Node.js `24.x`, framework `Vite`).
-2. Attach a hosted PostgreSQL database (for example Neon or Supabase) so `DATABASE_URL` is configured, and set `JWT_SECRET` (64 hex characters).
-3. Run database migrations and seed events once against your hosted PostgreSQL URL:
-
-```powershell
-$env:DATABASE_URL = "<your-hosted-postgres-url>"
-npm run migrate
-node db/seed-demo.ts
-node db/seed-concerts.ts
-node db/seed-lineup.ts
-```
+1. Connect `SubhAD24/event-ticket-booking` in Vercel (Node.js `24.x`).
+2. Attach a hosted PostgreSQL database (such as **Neon Postgres**) so `DATABASE_URL` is configured, and set `JWT_SECRET` (64 hex characters).
+3. On first request, the Vercel API entrypoint automatically creates the PostgreSQL schema and seeds 16 Indian events when the `events` table is empty (or you can run `npm run migrate` + seed scripts manually).
+4. For reviewer-friendly live evaluation, `VERIFIED_CANCELLATION=1`, `ALLOW_DEMO_OTP=1`, and `ALLOW_OPEN_ADMIN_SIGNUP=1` are enabled on the live Vercel project so reviewers can create customer and admin accounts without invitations and cancel tickets (`1`, `2`, `3`, `4`…) using the on-screen demo OTP code.
 
 ## Password recovery and ticket cancellation
 
